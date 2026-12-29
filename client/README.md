@@ -41,10 +41,10 @@ invoices and mappings do not claim conformance of actual products.
 
 ## Operation contract
 
-FI-1 interpretation policy revision 1. The document identity states the
+FI-1 interpretation policy revision 2. The document identity states the
 dataset, edition, source, schema, rules, canonical digest and engine. The
 consumer controls package location and edition. No lookup substitutes a
-newer package. Schema `format-index/profile` 1.0.0 and rule edition 1.0.0
+newer package. Schema `format-index/profile` 1.0.0 and rule edition 1.1.0
 use Software Commons 1.0. The shared controls at
 `2db0a594e7dbc50c62659c9e306e9c2e3c48a0da` apply alongside the
 [SCES policy pin](../AGENTS.md) and [research scope](../research/scope.md).
@@ -58,8 +58,8 @@ use Software Commons 1.0. The shared controls at
 | variant-of, successor-of · Which direct links exist? | Follow one explicit local edge type outward. No implied inverse or transitive edge. Empty means no recorded direct targets. | Edge and endpoint citations. A missing target or dependency cycle fails the build. Consult the incoming view in the export for reverse lookup. |
 | filter · Which profiles meet these criteria? | Optional lists of exact alternatives for family, edition, profile, extension and media_type. Match any choice per field and require all specified fields. Omission or [] ignores a field. | Field evidence. One known contradiction excludes despite other gaps. Unknowns without a contradiction remain unresolved. Unsupported alternatives produce errors. |
 | express · Can this profile encode a distinction? | Supply one exact distinction token and an ID. An explicit exclusion gives excluded. Otherwise explicit support gives expressible. Unlisted terms yield the literal verdict unresolved. Missing decisive evidence gives null and an unknown field. | Bound excludes and expresses observations, scoped by the profile's constraints. Contradictory lists fail compilation. No verdict establishes preservation by a mapping. |
-| identify · Are hints decisive? | Apply the [adapter contract](../docs/mappings.md) to exact hints. | Profile metadata and identity evidence. Include ambiguous, contradictory and incomplete hints. |
-| validate · Does one instance satisfy the caller's constraints? | Check only the supplied rule and instance. | Profile identity plus the caller's declaration. Test boundaries, omissions and unsupported inspections. |
+| identify · Are hints decisive? | Apply the [adapter contract](../docs/mappings.md) to exact hints including the CSV header parameter. Separate incompatible known hints from unsupported coverage. | Profile metadata and identity evidence. Include ambiguous, contradictory and incomplete hints. |
+| validate · Does one instance satisfy the caller's constraints? | Check the supplied rule and instance. Retain independent text, width and encoding findings. | Profile identity plus the caller's declaration. Test boundaries, omissions and unsupported inspections. |
 | map · Does this declared table retain the required distinctions? | Evaluate every supplied row and required field. Supply reverse transfer independently. | Optional profile capability evidence, caller's input pairs and local comparison policy. Check both witnesses for collisions. Product behavior stays unassessed. |
 
 For raw `Engine.run("filter", **switches)`, initialize every key in the
@@ -113,8 +113,8 @@ Invalidate current use after expiry, withdrawal or a material change to
 source, selection, scope, reader, rule or policy. Regenerate from a newly
 reviewed selection and refresh the external trusted list before restoring
 any authorization. Preserve previous bytes for historical replay. The
-adapter accepts only format-index data and rules 1.0.0 under operation
-policy revision 1. It rejects explicit use of unresolved identities and
+adapter 1.1.0 accepts format-index data 1.0.0 and rules 1.1.0 under operation
+policy revision 2. Use the original checkout for historical adapter behavior. It rejects explicit use of unresolved identities and
 limits hint matching to the remaining inventory. See
 `unavailable_identities` for omitted IDs and evidence keys. Isolated
 field gaps do not disable the entire identity. The

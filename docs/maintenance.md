@@ -1,6 +1,6 @@
 # FI-1 maintenance and replay
 
-The first candidate has no predecessor. Dataset, profile projection and
+The [consumer correction](../research/consumer-review.md) supersedes the original adapter. The first data candidate has no predecessor. Dataset, profile projection and
 operation rules each start at 1.0.0. The interpretation schema, rules and
 reader have independent identities. The release report pins the input
 commit. A later protected commit carries the generated files.

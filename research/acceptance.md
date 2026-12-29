@@ -1,5 +1,7 @@
 # FI-1 acceptance register · 2026-12-29
 
+For the corrected operation decision see [consumer review](consumer-review.md). The original review below describes the initial candidate.
+
 The [frozen scope](scope.md) governs this first internal candidate.
 Nine of nine candidates selected, none withheld, across seven family
 editions and five families. No prior dataset. The two CSV rows share one
