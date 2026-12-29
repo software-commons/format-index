@@ -6,6 +6,8 @@ The candidate covers nine profiles. It has no live trust approval or public
 release. See the [scope](research/scope.md), [acceptance register](research/acceptance.md)
 and [terms](LICENSE).
 
+See the [consumer review](research/consumer-review.md) for rules and adapter 1.1.0, with dataset and schema 1.0.0.
+
 ## Try the offline client
 
 With Python 3.11+ and the [pinned reader](client/README.md) installed, run
@@ -15,6 +17,7 @@ or a POSIX shell.
 ```sh
 python -m client
 python -m client '{"operation":"identify","hints":{"extension":".csv"}}'
+python -m client '{"operation":"identify","hints":{"media_type":"text/csv","header":"present"}}'
 python -m client '{"operation":"filter","family":["csv"]}'
 python -m client '{"operation":"express","id":"f33c90ca1de8549cbafa7c6551863abf3","distinction":"text"}'
 python -m client.rehearsal

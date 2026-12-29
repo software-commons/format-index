@@ -118,7 +118,7 @@ def build(records, evidence, operations=None, *, publication=None):
         require(name not in ops, f"duplicate operation {name}")
         ops[name] = op
     ledger = {k: {attr: v[attr] for attr in ("locator", "revision", "status")} for k, v in evidence.items()}
-    ledger[BASIS] = dict(locator="client/README.md#operation-contract", revision="1", status="policy")
+    ledger[BASIS] = dict(locator="client/README.md#operation-contract", revision="2", status="policy")
     if publication is None:
         publication = dict(dataset="format-index", dataset_version="1.0.0",
                            source_commit=digest(encode({"records": rows, "evidence": ledger})))
@@ -140,7 +140,7 @@ def build(records, evidence, operations=None, *, publication=None):
                            "mapping": "Instance and pair checks require the separate Format adapter."},
         },
         "schema": {"id": "format-index/profile", "edition": "1.0.0", "fields": fields},
-        "rules": {"edition": "1.0.0", "operations": ops},
+        "rules": {"edition": "1.1.0", "operations": ops},
         "records": rows, "evidence": ledger,
     }
     Engine(document)

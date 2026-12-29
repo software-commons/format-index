@@ -1,4 +1,4 @@
-"""Format Index 1.0 adapter for explicit, bounded consumer contracts."""
+"""Format Index 1.1 adapter for explicit, bounded consumer contracts."""
 
 import csv
 import io
@@ -7,6 +7,8 @@ import re
 import unicodedata
 from datetime import datetime, timezone
 from decimal import Decimal
+
+VERSION = "1.1.0"
 
 
 def _require(condition, message):
@@ -24,10 +26,11 @@ def _text(value):
     return value
 
 
+RESERVED = {"unknown", "inapplicable", "n/a", "unresolved", "unsupported"}
+
+
 def _metadata(value):
-    _require(_text(value).strip().casefold() not in {
-        "unknown", "inapplicable", "n/a", "unresolved", "unsupported"
-    }, "expected available metadata")
+    _require(_text(value).strip().casefold() not in RESERVED, "expected available metadata")
     return value
 
 
@@ -61,7 +64,7 @@ def _check(field, expected, supplied, verdict, role, reason, evidence, **details
 def _result(request, scope, checks, order):
     verdict = next(v for v in order if any(c["verdict"] == v for c in checks))
     return dict(operation=request["operation"], request=request, verdict=verdict,
-                scope=scope, checks=checks, qualified=False, adapter="1.0.0")
+                scope=scope, checks=checks, qualified=False, adapter=VERSION)
 
 
 def _record(records, key):
@@ -70,35 +73,59 @@ def _record(records, key):
     return records[key]
 
 
+def _hint(record, name, supplied):
+    observed = record["id"] if name == "id" else record["facts"].get(name)
+    evidence = record["evidence"] if name == "id" else record["bindings"].get(name)
+    reason = None
+    if name == "header":
+        # Null outside CSV is not a declaration of header absence.
+        family = record["facts"].get("family")
+        basis = record["bindings"].get("family")
+        if not family or not basis:
+            evidence = []
+        elif family != "csv":
+            reason, evidence = "outside-csv", basis
+        elif evidence:
+            evidence = [*basis, *evidence]
+    if not record.get("evidence") or not evidence:
+        status = "unknown"
+    elif reason == "outside-csv":
+        status = "mismatch"
+    elif not observed:
+        status = "unknown"
+    else:
+        status = "match" if supplied == observed else "mismatch"
+    return _check(name, None if status == "unknown" else observed, supplied,
+                  status, "hint", reason or status, evidence or [], candidate=record["id"])
+
+
 def _identify(request, records):
     _keys(request, ["operation", "hints"])
     hints = request["hints"]
-    _keys(hints, [], ["family", "edition", "profile", "extension", "media_type", "id"])
+    _keys(hints, [], ["family", "edition", "profile", "extension", "media_type", "id", "header"])
     _require(hints, "no hints")
+    for value in hints.values():
+        _metadata(value)
+    if "header" in hints:
+        _require(hints["header"] in ("present", "absent"), "expected header present or absent")
     if "id" in hints:
         _record(records, hints["id"])
     checks, possible, definite = [], [], []
+    supported, rejected = set(), []
     for key, record in sorted(records.items()):
-        outcomes = []
-        for name, supplied in sorted(hints.items()):
-            _metadata(supplied)
-            observed = key if name == "id" else record["facts"].get(name)
-            evidence = record["evidence"] if name == "id" else record["bindings"].get(name)
-            if not record.get("evidence") or not evidence or not observed:
-                status = "unknown"
-            elif supplied == observed:
-                status = "match"
-            else:
-                status = "mismatch"
-            outcomes.append(status)
-            checks.append(_check(name, observed, supplied, status, "hint", status,
-                                 evidence or [], candidate=key))
-        if "mismatch" not in outcomes:
+        row = [_hint(record, name, value) for name, value in sorted(hints.items())]
+        checks.extend(row)
+        supported.update(c["field"] for c in row if c["verdict"] == "match")
+        rejected.append({c["field"] for c in row if c["verdict"] == "mismatch"})
+        if not rejected[-1]:
             possible.append(key)
-            if "unknown" not in outcomes:
+            if all(c["verdict"] == "match" for c in row):
                 definite.append(key)
     if not possible:
-        if len(hints) > 1 and any(c["verdict"] == "match" for c in checks):
+        # A novel token cannot supply a contradiction. The known subset
+        # must itself exclude every candidate, unless an exact ID binds it.
+        incompatible = len(supported) >= 2 and all(supported & failures for failures in rejected)
+        if incompatible or "id" in hints:
             verdict, reason = "conflict", "conflicting-hints"
         else:
             verdict, reason = "unsupported", "outside-inventory"
@@ -108,9 +135,11 @@ def _identify(request, records):
         verdict, reason = "unknown", "incomplete-metadata"
     elif "id" in hints or "profile" in hints:
         verdict, reason = "resolved", "explicit-profile"
+    elif "header" in hints and len(hints) > 1:
+        verdict, reason = "resolved", "csv-header"
     else:
         verdict, reason = "narrowed", "hint-only"
-    checks.append(_check("identity", "explicit id or profile plus consistent hints",
+    checks.append(_check("identity", "consistent identity or scoped CSV header",
                          hints, verdict, "resolution", reason, [], candidates=possible))
     return dict(_result(request, "inventory metadata only", checks, [verdict]),
                 candidates=possible)
@@ -306,25 +335,33 @@ def _validate(request, records):
                 reason = "present" if count == 1 else "missing-member" if not count else "duplicate"
                 report(name, 1, count, "valid" if count == 1 else "invalid", reason)
     elif kind == "csv":
-        if rule.get("encoding") is None:
-            report("$", rule, value, "unknown", "missing-encoding")
-        elif rule["encoding"] != "utf-8":
-            report("$", rule, value, "unsupported", "unsupported-encoding")
-        elif not isinstance(value, str):
-            report("$", rule, value, "invalid", "wrong-type")
+        encoding = rule.get("encoding")
+        if encoding is None or encoding.strip().casefold() in RESERVED:
+            report("encoding", "utf-8", encoding, "unknown", "missing-encoding")
+        elif encoding != "utf-8":
+            report("encoding", "utf-8", encoding, "unsupported", "unsupported-encoding")
+        # Input is already decoded. Type and dialect are independently testable.
+        if not isinstance(value, str):
+            report("$", "decoded text", value, "invalid", "wrong-type")
         else:
+            table = []
+            complete = False
             try:
-                table = list(csv.reader(io.StringIO(value, newline=""),
+                table.extend(csv.reader(io.StringIO(value, newline=""),
                                         delimiter=rule["delimiter"], strict=True))
+                complete = True
             except csv.Error as error:
                 if "field larger" in str(error):
                     report("$", rule, value, "unsupported", "parser-limit")
                 else:
                     report("$", rule, value, "invalid", "malformed")
-            else:
-                ok = table and all(len(row) == rule["columns"] for row in table)
-                report("$", rule, value, "valid" if ok else "invalid",
-                       "parsed" if ok else "column-count", parsed=table)
+            # A later parser failure cannot erase completed records.
+            bad_rows = [i for i, row in enumerate(table) if len(row) != rule["columns"]]
+            if bad_rows or (complete and not table):
+                report("$", rule, value, "invalid", "column-count", parsed=table,
+                       complete=complete, rows=bad_rows)
+            elif complete:
+                report("$", rule, value, "valid", "parsed", parsed=table)
     elif kind == "record":
         if not isinstance(value, dict):
             report("$", rule, value, "invalid", "wrong-type")

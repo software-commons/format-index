@@ -46,13 +46,14 @@ def execute(path, request, *, sha256=None):
         require(not args, "describe takes no arguments")
         return {**engine.describe(), "adapter_operations": list(ADAPTER)}
     if name in ADAPTER:
-        from format_index.mapping import evaluate
+        from format_index import mapping
 
+        require(getattr(mapping, "VERSION", None) == "1.1.0", "unsupported installed adapter version")
         require(doc["dataset"] == "format-index" and doc["edition"] == "1.0.0",
                 "unsupported adapter dataset or edition")
-        require(doc["rules"]["edition"] == "1.0.0", "unsupported adapter rule edition")
+        require(doc["rules"]["edition"] == "1.1.0", "unsupported adapter rule edition")
         require(doc["evidence"].get("format-operation-policy") == {
-            "status": "policy", "locator": "client/README.md#operation-contract", "revision": "1"
+            "status": "policy", "locator": "client/README.md#operation-contract", "revision": "2"
         }, "unavailable adapter policy")
         inactive = {
             row["id"]: row["evidence"] for row in doc["records"]
@@ -67,7 +68,8 @@ def execute(path, request, *, sha256=None):
         for key in ids:
             if isinstance(key, str):
                 require(key not in inactive, f"unavailable identity evidence: {key}")
-        result = evaluate(request, list(observations(engine, doc, inactive)))
+        result = mapping.evaluate(request, list(observations(engine, doc, inactive)))
+        require(result.get("adapter") == mapping.VERSION, "adapter response version mismatch")
         return dict(result, identity=engine.identity, input_sha256=digest(encode(request)),
                     unavailable_identities=inactive, evidence=doc["evidence"])
     if name == "filter":
