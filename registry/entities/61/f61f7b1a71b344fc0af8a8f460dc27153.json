@@ -1,0 +1,18 @@
+{
+  "id": "f61f7b1a71b344fc0af8a8f460dc27153",
+  "kind": "profile",
+  "subject": "ods",
+  "claims": [
+    {
+      "id": "profile-ods",
+      "revision": 1
+    }
+  ],
+  "links": [
+    {
+      "relation": "variant-of",
+      "target": "f64e1cbe2bf09460cb572eab3992dd3e5"
+    }
+  ],
+  "history": []
+}

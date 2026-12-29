@@ -1,0 +1,79 @@
+# FI-1 maintenance and replay
+
+The first candidate has no predecessor. Dataset, profile projection and
+operation rules each start at 1.0.0. The interpretation schema, rules and
+reader have independent identities. The release report pins the input
+commit. A later protected commit carries the generated files.
+
+## Record ownership
+
+The entity key is f followed by 32 lowercase UUID hex digits. The shard
+is the first two hex digits after f. Allocate once. Each c-prefixed
+candidate has a distinct permanent key. The registry owns structural
+decisions, the claim value owns the presentation label, aliases and
+descriptive tuple. See [domain contracts](../schemas/domain). New tuples
+must bind the same subject and profile scope. Preserve all contributing
+keys on overlapping observations and stop on conflicting values.
+
+Relations are editorial navigation within this window. Each edge binds
+both endpoint claims. Follow successor-of from newer to prior sampled
+edition of the same profile class. It implies no backward compatibility
+or claim about intervening editions. Follow variant-of from a comparison
+profile to its selected same-edition reference (CSV header present to
+absent and ODF spreadsheet to text). Neither endpoint inherits properties.
+Use incoming in the export to reverse a lookup. Family filters enumerate
+siblings. There is no inferred symmetry or transitive evidence.
+
+Correct or rename a stable subject by appending a new claim revision and
+a history decision, retaining the previous revision. For split, merger or
+replacement allocate new identities, record typed events with all targets
+and decision references on the old IDs, and change candidate dispositions.
+Retire and withdraw via terminal events. Keep their paths. Historical
+lookup uses the original snapshot. Never redirect a split to one child.
+
+## Reproduction
+
+Use separate checkouts of software-commons/.github at the policy and
+interpretation commits in [scope](../research/scope.md), called POLICY and
+CONTROLS below. Install POLICY/tools/sces/requirements.txt and the reader
+from [the exact revision](../client/README.md). Use Python 3.12 or 3.13,
+Git and a complete checkout. Substitute the raw SHA-256 of the report for
+REPORT and full paths for POLICY and CONTROLS.
+
+```sh
+python -I -B POLICY/tools/sces/validate.py --repo .
+python -B tools/catalog.py --check
+python -B tools/project.py --check
+python -I -B CONTROLS/tools/qualification/knowledge.py knowledge/knowledge.json knowledge/cases.json --index . --report-sha256 REPORT
+python -B -m unittest discover -s tests -v
+python -B -m client.rehearsal
+```
+
+Omit --check on the two builders in a clean copy to reproduce outputs.
+The first edition selects the entire recorded inventory. Unselected changes
+require reassessment. Always run the external validator before either
+builder. Neither a matching hash nor an offline result establishes current
+authority. There are no Specification Index joins. An isolated synthetic
+documentary reference in test_selection.py checks absent, changed and
+withdrawn peers followed by original-pin replay.
+
+## Correction and refresh
+
+Recheck by 2027-06-29 00:00 UTC or on an earlier trigger in any source or
+claim. On a new correction, dispute, stale record or compromised input
+stop current use. Remove the active selection, append the SCES advisory
+with original report digest and affected revisions, invalidate dependent
+outputs and withdraw authorizations. Preserve the historical release.
+Review every dependent edge, claim and case, acquire and independently
+inspect replacements, append revisions and dispositions, then commit the
+new input before selecting. See [evidence preparation](../tools/evidence.md).
+Update the first-edition inventory check for the next exact closure,
+retain the previous report link, create a new immutable snapshot, and
+require fresh reviews and both clean builds. Never reset a clock to make
+expired evidence current. Replay archived inputs under their original
+identities and distinguish historical answers from current eligibility.
+
+Protect main through pull requests with strict checks from GitHub Actions,
+resolved discussions, no bypass actors, no force pushes or deletion. Gate
+changes require maintainer inspection. The pinned external jobs run on
+pull requests, merge groups and pushes to main.

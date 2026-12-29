@@ -1,0 +1,1 @@
+{"basis":{"id":"rfc8259","kind":"source","revision":1},"citation":{"locator":"§§1, 3–7 (value, member, array, int and string productions), 8.1–8.3, 9, 11","modality":"descriptive"},"claim":{"id":"profile-json","kind":"claim","revision":1},"id":"profile-json-rfc8259","kind":"dependency","relation":"support","revision":1}

@@ -1,0 +1,18 @@
+{
+  "id": "f64e1cbe2bf09460cb572eab3992dd3e5",
+  "kind": "profile",
+  "subject": "odt",
+  "claims": [
+    {
+      "id": "profile-odt",
+      "revision": 1
+    }
+  ],
+  "links": [
+    {
+      "relation": "successor-of",
+      "target": "f03d5dde143b8440ea149101faf5b5dc0"
+    }
+  ],
+  "history": []
+}

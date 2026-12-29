@@ -1,0 +1,13 @@
+{
+  "id": "f1fe0d582104344b483936f1b15045fb3",
+  "kind": "profile",
+  "subject": "csv-absent",
+  "claims": [
+    {
+      "id": "profile-csv-absent",
+      "revision": 1
+    }
+  ],
+  "links": [],
+  "history": []
+}

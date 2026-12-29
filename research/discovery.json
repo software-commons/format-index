@@ -1,0 +1,186 @@
+{
+  "rfc8259": {
+    "locator": "https://www.rfc-editor.org/rfc/rfc8259.txt",
+    "effective": "https://www.rfc-editor.org/rfc/rfc8259.txt",
+    "retrieved": "2026-12-29T22:31:48Z",
+    "sha256": "61a5378f4255c720beb2a4b4a63b29540147c140f36988bf086291989b4cd2d7",
+    "size": 28360,
+    "role": "controlling"
+  },
+  "odf13part2": {
+    "locator": "https://docs.oasis-open.org/office/OpenDocument/v1.3/os/part2-packages/OpenDocument-v1.3-os-part2-packages.html",
+    "effective": "https://docs.oasis-open.org/office/OpenDocument/v1.3/os/part2-packages/OpenDocument-v1.3-os-part2-packages.html",
+    "retrieved": "2026-12-29T22:31:48Z",
+    "sha256": "f03b5079c2beea6c0ce663ce784577d19bdbc064f3e217442904456c8d863bd6",
+    "size": 245202,
+    "role": "controlling"
+  },
+  "rfc4180": {
+    "locator": "https://www.rfc-editor.org/rfc/rfc4180.txt",
+    "effective": "https://www.rfc-editor.org/rfc/rfc4180.txt",
+    "retrieved": "2026-12-29T22:32:05Z",
+    "sha256": "5d9ec035aa40c0108362cb767c9e2d08c30f7225cb2a4715f484cb13c29b5f21",
+    "size": 12931,
+    "role": "controlling"
+  },
+  "xml10": {
+    "locator": "https://www.w3.org/TR/2008/REC-xml-20081126/",
+    "effective": "https://www.w3.org/TR/2008/REC-xml-20081126/",
+    "retrieved": "2026-12-29T22:32:06Z",
+    "sha256": "f58a4b9e1e5b8bac13fb55c4e5c7c8c5e2c176aa45ee68e2f1ab2498511927ec",
+    "size": 219926,
+    "role": "controlling"
+  },
+  "avro1113": {
+    "locator": "https://avro.apache.org/docs/1.11.3/specification/",
+    "effective": "https://avro.apache.org/docs/1.11.3/specification/",
+    "retrieved": "2026-12-29T22:32:06Z",
+    "sha256": "d43c4374ffc2c2ece11a1febae4b18af63d47f6ef3bf43b233ce5f5bfbfef7ff",
+    "size": 158842,
+    "role": "controlling"
+  },
+  "avro1120": {
+    "locator": "https://avro.apache.org/docs/1.12.0/specification/",
+    "effective": "https://avro.apache.org/docs/1.12.0/specification/",
+    "retrieved": "2026-12-29T22:32:06Z",
+    "sha256": "f5d727a7b6736beb8a037aa96fd1ebc8becb3054585d518015fcf9b3bcf3e7e7",
+    "size": 163437,
+    "role": "controlling"
+  },
+  "odf13part3": {
+    "locator": "https://docs.oasis-open.org/office/OpenDocument/v1.3/os/part3-schema/OpenDocument-v1.3-os-part3-schema.html",
+    "effective": "https://docs.oasis-open.org/office/OpenDocument/v1.3/os/part3-schema/OpenDocument-v1.3-os-part3-schema.html",
+    "retrieved": "2026-12-29T22:32:07Z",
+    "sha256": "c0fd1e7b3d8606d4247ce73e4dbf7aa493be0878edece17d706af0c8b02a1dd7",
+    "size": 5474448,
+    "role": "controlling"
+  },
+  "odf13part1": {
+    "locator": "https://docs.oasis-open.org/office/OpenDocument/v1.3/os/part1-introduction/OpenDocument-v1.3-os-part1-introduction.html",
+    "effective": "https://docs.oasis-open.org/office/OpenDocument/v1.3/os/part1-introduction/OpenDocument-v1.3-os-part1-introduction.html",
+    "retrieved": "2026-12-29T22:32:07Z",
+    "sha256": "6d99813be36ace76e2ef70180e154e9474739558647b4f1a89a7b2fd0855937e",
+    "size": 67335,
+    "role": "discovery and challenge only"
+  },
+  "odf12part3": {
+    "locator": "https://docs.oasis-open.org/office/v1.2/os/OpenDocument-v1.2-os-part3.html",
+    "effective": "https://docs.oasis-open.org/office/v1.2/os/OpenDocument-v1.2-os-part3.html",
+    "retrieved": "2026-12-29T22:32:07Z",
+    "sha256": "621c08b8da799ec88e79aa445d83afad1af89c77afc59d78e78669eb2618e56d",
+    "size": 179618,
+    "role": "controlling"
+  },
+  "odf12part1": {
+    "locator": "https://docs.oasis-open.org/office/v1.2/os/OpenDocument-v1.2-os-part1.html",
+    "effective": "https://docs.oasis-open.org/office/v1.2/os/OpenDocument-v1.2-os-part1.html",
+    "retrieved": "2026-12-29T22:32:07Z",
+    "sha256": "c3968e6afcfed3618c99191d94c22641ba49d2c36aa3d5b63a343fea175eb161",
+    "size": 5142862,
+    "role": "controlling"
+  },
+  "odf12": {
+    "locator": "https://docs.oasis-open.org/office/v1.2/os/OpenDocument-v1.2-os.html",
+    "effective": "https://docs.oasis-open.org/office/v1.2/os/OpenDocument-v1.2-os.html",
+    "retrieved": "2026-12-29T22:32:08Z",
+    "sha256": "abed335a19884e18fec0ce7d0773449f969b042f0e83a4b0aac8fa0144222969",
+    "size": 471503,
+    "role": "discovery and challenge only"
+  },
+  "odf12schema": {
+    "locator": "https://docs.oasis-open.org/office/v1.2/os/OpenDocument-v1.2-os-schema.rng",
+    "effective": "https://docs.oasis-open.org/office/v1.2/os/OpenDocument-v1.2-os-schema.rng",
+    "retrieved": "2026-12-29T22:32:08Z",
+    "sha256": "ca5d2510858c6f922b20cd27dc76d34959c1a976b9dfc6b5caeadbebfc83dbbb",
+    "size": 450728,
+    "role": "controlling"
+  },
+  "odf13schema": {
+    "locator": "https://docs.oasis-open.org/office/OpenDocument/v1.3/os/schemas/OpenDocument-v1.3-schema.rng",
+    "effective": "https://docs.oasis-open.org/office/OpenDocument/v1.3/os/schemas/OpenDocument-v1.3-schema.rng",
+    "retrieved": "2026-12-29T22:32:08Z",
+    "sha256": "40bad03efdbb02825230d357da0aa6ac679934c5bf56c6281752c0c24d58e4e6",
+    "size": 596938,
+    "role": "controlling"
+  },
+  "jsonmedia": {
+    "locator": "https://www.iana.org/assignments/media-types/application/json",
+    "effective": "https://www.iana.org/assignments/media-types/application/json",
+    "retrieved": "2026-12-29T22:32:09Z",
+    "sha256": "e0bbfeff4b6cee3c6b121c9c8f0b00e2529c38778d5578a3faefae6399399af7",
+    "size": 1143,
+    "role": "discovery and challenge only"
+  },
+  "csvmedia": {
+    "locator": "https://www.iana.org/assignments/media-types/text/csv",
+    "effective": "https://www.iana.org/assignments/media-types/text/csv",
+    "retrieved": "2026-12-29T22:32:09Z",
+    "sha256": "42145fc3598d0c82882f5707913394b691c3496639b367bd03ad5b3a743f4890",
+    "size": 3634,
+    "role": "discovery and challenge only"
+  },
+  "xmlmedia": {
+    "locator": "https://www.rfc-editor.org/rfc/rfc7303.txt",
+    "effective": "https://www.rfc-editor.org/rfc/rfc7303.txt",
+    "retrieved": "2026-12-29T22:32:09Z",
+    "sha256": "d80c0afc29b563fd159567bf4f97829eed81b84a5c85d18a2263e763eb86b005",
+    "size": 77654,
+    "role": "controlling"
+  },
+  "xmlerrata": {
+    "locator": "https://www.w3.org/XML/xml-V10-5e-errata",
+    "effective": "https://www.w3.org/XML/xml-V10-5e-errata",
+    "retrieved": "2026-12-29T22:32:10Z",
+    "sha256": "385dfaa3b3500c1fc6b0a500abf1e180c8b8a0faf9298e6e1a9004a2da9a1311",
+    "size": 8853,
+    "role": "discovery and challenge only"
+  },
+  "jsonerrata": {
+    "locator": "https://www.rfc-editor.org/errata/rfc8259",
+    "effective": "https://errata.rfc-editor.org/search/?rfc_number=8259&presentation=records",
+    "retrieved": "2026-12-29T22:32:10Z",
+    "sha256": "41d580ba3fbe2147b00e8197897d7a36a38cae16e56d4bf05b50b314f1de5933",
+    "size": 92806,
+    "role": "discovery and challenge only"
+  },
+  "csverrata": {
+    "locator": "https://www.rfc-editor.org/errata/rfc4180",
+    "effective": "https://errata.rfc-editor.org/search/?rfc_number=4180&presentation=records",
+    "retrieved": "2026-12-29T22:32:11Z",
+    "sha256": "85aab455244435dd610d3123d09e88370d025e5f28c4dc9e1165bc87e56e6050",
+    "size": 38797,
+    "role": "discovery and challenge only"
+  },
+  "odtmedia": {
+    "locator": "https://www.iana.org/assignments/media-types/application/vnd.oasis.opendocument.text",
+    "effective": "https://www.iana.org/assignments/media-types/application/vnd.oasis.opendocument.text",
+    "retrieved": "2026-12-29T22:32:11Z",
+    "sha256": "583bc12741bd5887f58ed205832b0e14ae00f6e6da9481f24f19c44e4f399caf",
+    "size": 2285,
+    "role": "discovery and challenge only"
+  },
+  "odsmedia": {
+    "locator": "https://www.iana.org/assignments/media-types/application/vnd.oasis.opendocument.spreadsheet",
+    "effective": "https://www.iana.org/assignments/media-types/application/vnd.oasis.opendocument.spreadsheet",
+    "retrieved": "2026-12-29T22:32:11Z",
+    "sha256": "3d0d41669f81d4ac303f9476ced75269e5daa7460d7c83899eedf4b95805d812",
+    "size": 2515,
+    "role": "discovery and challenge only"
+  },
+  "avronewrelease": {
+    "locator": "https://avro.apache.org/blog/2024/08/05/avro-1.12.0/",
+    "effective": "https://avro.apache.org/blog/2024/08/05/avro-1.12.0/",
+    "retrieved": "2026-12-29T22:32:12Z",
+    "sha256": "45f3e46e8b976b65f246aed4aed934a519fd4dbd8aa62aa4960d9eee865c71c2",
+    "size": 80764,
+    "role": "discovery and challenge only"
+  },
+  "avrooldrelease": {
+    "locator": "https://avro.apache.org/blog/2023/09/22/avro-1.11.3/",
+    "effective": "https://avro.apache.org/blog/2023/09/22/avro-1.11.3/",
+    "retrieved": "2026-12-29T22:34:06Z",
+    "sha256": "39efb9a2919182441b8c9460d24eb76b2355bd1addecdb83fa3d6d726d0b5036",
+    "size": 45246,
+    "role": "discovery and challenge only"
+  }
+}

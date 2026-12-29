@@ -1,0 +1,358 @@
+"""Format Index 1.0 adapter for explicit, bounded consumer contracts."""
+
+import csv
+import io
+import json
+import re
+import unicodedata
+from datetime import datetime, timezone
+from decimal import Decimal
+
+
+def _require(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+def _keys(obj, required, optional=()):
+    _require(isinstance(obj, dict) and set(required) <= obj.keys() <= set(required) | set(optional),
+             f"expected keys {required} and optional keys {optional}")
+
+
+def _text(value):
+    _require(isinstance(value, str) and value.strip(), "expected nonblank string")
+    return value
+
+
+def _metadata(value):
+    _require(_text(value).strip().casefold() not in {
+        "unknown", "inapplicable", "n/a", "unresolved", "unsupported"
+    }, "expected available metadata")
+    return value
+
+
+def _names(value, allow_empty=False):
+    _require(isinstance(value, list) and (allow_empty or value), "expected list")
+    _require(len({_text(v) for v in value}) == len(value), "duplicate name")
+
+
+def _data(value):
+    if isinstance(value, dict):
+        for name, item in value.items():
+            _require(isinstance(name, str), "expected string key")
+            _data(name)
+            _data(item)
+    elif isinstance(value, list):
+        for item in value:
+            _data(item)
+    elif isinstance(value, str):
+        value.encode("utf-8")
+    elif type(value) is int:
+        _require(abs(value) <= 9007199254740991, "non-portable integer")
+    else:
+        _require(value is None or type(value) is bool, "non-portable value")
+
+
+def _check(field, expected, supplied, verdict, role, reason, evidence, **details):
+    return dict(field=field, expected=expected, supplied=supplied, verdict=verdict,
+                role=role, reason=reason, evidence=sorted(set(evidence)), **details)
+
+
+def _result(request, scope, checks, order):
+    verdict = next(v for v in order if any(c["verdict"] == v for c in checks))
+    return dict(operation=request["operation"], request=request, verdict=verdict,
+                scope=scope, checks=checks, qualified=False, adapter="1.0.0")
+
+
+def _record(records, key):
+    _require(_metadata(key) in records, "unknown profile id")
+    _require(records[key].get("evidence"), "missing profile identity evidence")
+    return records[key]
+
+
+def _identify(request, records):
+    _keys(request, ["operation", "hints"])
+    hints = request["hints"]
+    _keys(hints, [], ["family", "edition", "profile", "extension", "media_type", "id"])
+    _require(hints, "no hints")
+    if "id" in hints:
+        _record(records, hints["id"])
+    checks, possible, definite = [], [], []
+    for key, record in sorted(records.items()):
+        outcomes = []
+        for name, supplied in sorted(hints.items()):
+            _metadata(supplied)
+            observed = key if name == "id" else record["facts"].get(name)
+            evidence = record["evidence"] if name == "id" else record["bindings"].get(name)
+            if not record.get("evidence") or not evidence or not observed:
+                status = "unknown"
+            elif supplied == observed:
+                status = "match"
+            else:
+                status = "mismatch"
+            outcomes.append(status)
+            checks.append(_check(name, observed, supplied, status, "hint", status,
+                                 evidence or [], candidate=key))
+        if "mismatch" not in outcomes:
+            possible.append(key)
+            if "unknown" not in outcomes:
+                definite.append(key)
+    if not possible:
+        if len(hints) > 1 and any(c["verdict"] == "match" for c in checks):
+            verdict, reason = "conflict", "conflicting-hints"
+        else:
+            verdict, reason = "unsupported", "outside-inventory"
+    elif len(definite) > 1:
+        verdict, reason = "ambiguous", "shared-hint"
+    elif possible != definite:
+        verdict, reason = "unknown", "incomplete-metadata"
+    elif "id" in hints or "profile" in hints:
+        verdict, reason = "resolved", "explicit-profile"
+    else:
+        verdict, reason = "narrowed", "hint-only"
+    checks.append(_check("identity", "explicit id or profile plus consistent hints",
+                         hints, verdict, "resolution", reason, [], candidates=possible))
+    return dict(_result(request, "inventory metadata only", checks, [verdict]),
+                candidates=possible)
+
+
+_DECIMAL = re.compile(r"-?(0|[1-9][0-9]*)(?:\.([0-9]+))?")
+_TIMESTAMP = re.compile(
+    r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-5][0-9]:[0-5][0-9]"
+    r"(?:\.[0-9]{1,6})?(?:Z|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])"
+)
+
+
+def _normalize(value, comparison):
+    if comparison in ("exact", "fixed-width"):
+        return json.dumps(value, sort_keys=True, ensure_ascii=False)
+    if not isinstance(value, str):
+        raise ValueError
+    if comparison == "nfc":
+        return unicodedata.normalize("NFC", value)
+    if comparison == "utf8":
+        return value.encode("utf-8")
+    if comparison == "decimal" and _DECIMAL.fullmatch(value):
+        return Decimal(value)
+    if comparison == "instant" and _TIMESTAMP.fullmatch(value) and not value.endswith("-00:00"):
+        return datetime.fromisoformat(value).astimezone(timezone.utc)
+    raise ValueError
+
+
+def _state(obj, name):
+    return {"present": True, "value": obj[name]} if name in obj else {"present": False}
+
+
+def _mapping(request, records):
+    _keys(request, ["operation", "source", "target", "required", "rows"])
+    source = _record(records, request["source"])
+    target = _record(records, request["target"])
+    rows, requirements = request["rows"], request["required"]
+    _require(isinstance(rows, list) and rows and isinstance(requirements, list) and requirements,
+             "supply a nonempty mapping table and requirements")
+    seen = {}
+    for row in rows:
+        _keys(row, ["input", "output"])
+        _require(all(isinstance(obj, dict) for obj in row.values()), "rows require records")
+        key = json.dumps(row["input"], sort_keys=True)
+        output = json.dumps(row["output"], sort_keys=True)
+        _require(seen.setdefault(key, output) == output, "nonfunctional mapping table")
+
+    checks = []
+    for requirement in requirements:
+        _keys(requirement, ["field", "comparison"], ["target_field", "width", "capability"])
+        field, mode = _text(requirement["field"]), requirement["comparison"]
+        dest = _text(requirement.get("target_field", field))
+        _require(mode in ("fixed-width", "exact", "nfc", "decimal", "instant", "utf8"),
+                 "unsupported comparison")
+        width = requirement.get("width")
+        if mode == "fixed-width":
+            _require(type(width) is int and 1 <= width <= 15, "width must be 1..15")
+        else:
+            _require("width" not in requirement, "width only applies to fixed-width")
+        if "capability" in requirement:
+            cap = _metadata(requirement["capability"])
+            available = [k for k in ("expresses", "excludes")
+                         if isinstance(target["facts"].get(k), list) and target["bindings"].get(k)]
+            matches = [k for k in available if cap in target["facts"][k]]
+            verdict, reason = {
+                ("expresses",): ("preserved", "included-capability"),
+                ("excludes",): ("lossy", "excluded-capability"),
+                (): ("unknown", "unresolved-capability"),
+            }.get(tuple(matches), ("unknown", "conflicting-capability"))
+            if "excludes" not in available:
+                verdict, reason = "unknown", "unresolved-capability"
+            checks.append(_check(field, cap, matches, verdict, "representation", reason,
+                                 [e for k in available for e in target["bindings"][k]],
+                                 available=available))
+        groups = {}
+        for index, row in enumerate(rows):
+            left, right = row["input"], row["output"]
+            before, after = _state(left, field), _state(right, dest)
+            details = dict(row=index, rule=requirement)
+            presence_changed = before["present"] != after["present"]
+            if presence_changed:
+                checks.append(_check(field, before, after, "lossy", "mapping",
+                                     "omitted" if before["present"] else "introduced", [], **details))
+            try:
+                original = (True, _normalize(left[field], mode)) if field in left else (False,)
+                encoded = json.dumps(after, sort_keys=True)
+                prior, witness = groups.setdefault(encoded, (original, index))
+                if prior != original:
+                    checks.append(_check(field, [rows[witness]["input"], left], after,
+                                         "lossy", "mapping", "collision", [],
+                                         witnesses=[witness, index], **details))
+                if presence_changed:
+                    continue
+                if mode == "fixed-width":
+                    if not isinstance(left.get(field), str) or not re.fullmatch(
+                            rf"[0-9]{{{width}}}", left[field]):
+                        raise ValueError
+                    number = right.get(dest)
+                    if type(number) is not int or not 0 <= number < 10**width:
+                        verdict, reason = "lossy", "invalid-inverse"
+                    elif left[field] == str(number).zfill(width):
+                        verdict, reason = "preserved", "equal"
+                    else:
+                        verdict, reason = "lossy", "changed"
+                elif dest not in right or original[1] == _normalize(right[dest], mode):
+                    verdict, reason = "preserved", "equal"
+                else:
+                    verdict, reason = "lossy", "changed"
+            except (ValueError, OverflowError):
+                verdict, reason = "unknown", "outside-domain"
+            checks.append(_check(field, before, after, verdict, "mapping", reason, [], **details))
+    return dict(_result(request, "all entries in supplied finite table only", checks,
+                        ["lossy", "unknown", "preserved"]),
+                identity_evidence={r["id"]: r["evidence"] for r in (source, target)},
+                product_behavior="unassessed")
+
+
+def _rule(rule, nested=False):
+    _require(isinstance(rule, dict), "expected a rule object")
+    kind = _text(rule.get("kind"))
+    fields = {
+        "integer": ["min", "max"], "text": [], "enum": ["values"],
+        "decimal": ["precision", "scale"], "record": ["fields", "required", "extensions"],
+        "csv": ["delimiter", "columns"], "package": ["members"],
+    }
+    _require(kind in fields and not (nested and kind in ("record", "csv", "package")),
+             "unsupported constraint")
+    _keys(rule, ["kind", *fields[kind]], ["encoding"] if kind == "csv" else [])
+    for name in ("min", "max", "precision", "scale", "columns"):
+        if name in rule:
+            _require(type(rule[name]) is int, f"expected integer {name}")
+    if kind == "integer":
+        _require(rule["min"] <= rule["max"], "invalid range")
+    elif kind == "decimal":
+        _require(0 <= rule["scale"] <= rule["precision"] and rule["precision"] > 0,
+                 "invalid precision or scale")
+    elif kind in ("enum", "package"):
+        _names(rule["values"] if kind == "enum" else rule["members"])
+    elif kind == "csv":
+        _require(rule["delimiter"] in (",", ";", "\t", "|") and rule["columns"] > 0,
+                 "invalid dialect")
+        if rule.get("encoding") is not None:
+            _text(rule["encoding"])
+    elif kind == "record":
+        _require(rule["extensions"] in ("ignore", "reject", "preserve"), "extension policy")
+        _require(isinstance(rule["fields"], dict), "expected fields")
+        _names(rule["required"], allow_empty=True)
+        _require(set(rule["required"]) <= rule["fields"].keys(), "undeclared required field")
+        for name, sub in rule["fields"].items():
+            _text(name)
+            _rule(sub, nested=True)
+
+
+def _validate(request, records):
+    _keys(request, ["operation", "profile", "value", "rule"])
+    profile = _record(records, request["profile"])
+    rule, value = request["rule"], request["value"]
+    _rule(rule)
+    checks = []
+
+    def report(field, expected, supplied, verdict, reason, **extra):
+        checks.append(_check(field, expected, supplied, verdict, "caller constraint", reason,
+                             [], **extra))
+
+    def scalar(name, rule, value):
+        kind = rule["kind"]
+        if kind == "integer":
+            ok = type(value) is int and rule["min"] <= value <= rule["max"]
+            reason = "in-range" if ok else "out-of-range" if type(value) is int else "wrong-type"
+        elif kind == "enum":
+            ok = value in rule["values"]
+            reason = "listed" if ok else "not-listed"
+        elif kind == "decimal":
+            match = _DECIMAL.fullmatch(value) if isinstance(value, str) else None
+            ok = (match and len(match[2] or "") == rule["scale"]
+                  and len(match[1].lstrip("0")) <= rule["precision"] - rule["scale"])
+            reason = "decimal-fit" if ok else "decimal-mismatch"
+        else:
+            ok = isinstance(value, str)
+            reason = "text" if ok else "wrong-type"
+        report(name, rule, value, "valid" if ok else "invalid", reason)
+
+    kind = rule["kind"]
+    if kind == "package":
+        if value is None:
+            report("$", rule, value, "unsupported", "uninspected")
+        else:
+            _require(isinstance(value, list), "supply an inspected member list")
+            for name in value:
+                _text(name)
+            for name in rule["members"]:
+                count = value.count(name)
+                reason = "present" if count == 1 else "missing-member" if not count else "duplicate"
+                report(name, 1, count, "valid" if count == 1 else "invalid", reason)
+    elif kind == "csv":
+        if rule.get("encoding") is None:
+            report("$", rule, value, "unknown", "missing-encoding")
+        elif rule["encoding"] != "utf-8":
+            report("$", rule, value, "unsupported", "unsupported-encoding")
+        elif not isinstance(value, str):
+            report("$", rule, value, "invalid", "wrong-type")
+        else:
+            try:
+                table = list(csv.reader(io.StringIO(value, newline=""),
+                                        delimiter=rule["delimiter"], strict=True))
+            except csv.Error as error:
+                if "field larger" in str(error):
+                    report("$", rule, value, "unsupported", "parser-limit")
+                else:
+                    report("$", rule, value, "invalid", "malformed")
+            else:
+                ok = table and all(len(row) == rule["columns"] for row in table)
+                report("$", rule, value, "valid" if ok else "invalid",
+                       "parsed" if ok else "column-count", parsed=table)
+    elif kind == "record":
+        if not isinstance(value, dict):
+            report("$", rule, value, "invalid", "wrong-type")
+        else:
+            report("$", "object", "object", "valid", "matches")
+            for name in sorted(set(rule["required"]) - value.keys()):
+                report(name, rule["fields"][name], {"present": False}, "invalid", "required")
+            for name, item in sorted(value.items()):
+                if name in rule["fields"]:
+                    scalar(name, rule["fields"][name], item)
+                else:
+                    policy = rule["extensions"]
+                    report(name, policy, item, "invalid" if policy == "reject" else "valid",
+                           {"ignore": "ignored", "reject": "forbidden", "preserve": "retained"}[policy])
+    else:
+        scalar("$", rule, value)
+    return dict(_result(request, "one instance under caller rule only", checks,
+                        ["invalid", "unknown", "unsupported", "valid"]),
+                identity_evidence=profile["evidence"])
+
+
+def evaluate(request, records):
+    """Evaluate against a validated list of projected records. Inputs must be JSON values."""
+    _data(request)
+    _require(isinstance(request, dict), "expected request")
+    registry = {r["id"]: r for r in records}
+    _require(registry and len(registry) == len(records), "empty or duplicate profile inventory")
+    operations = {"identify": _identify, "map": _mapping, "validate": _validate}
+    operation = _text(request.get("operation"))
+    _require(operation in operations, "unsupported operation")
+    return operations[operation](request, registry)

@@ -1,10 +1,43 @@
 # Format Index
 
-Format Index is intended to define what data can be exchanged without loss of required meaning. It will make this knowledge independently usable by software researchers and practitioners, with the distinctions needed to interpret and compare it.
+Format Index answers two questions separately. Can a declared profile
+represent a distinction? Does the proposed mapping keep it for these inputs?
+The candidate covers nine profiles. It has no live trust approval or public
+release. See the [scope](research/scope.md), [acceptance register](research/acceptance.md)
+and [terms](LICENSE).
 
-## Development status
+## Try the offline client
 
-This repository is in preparation for development. The descriptions and examples below describe intended scope; they do not assert that a dataset, implementation, research result, qualification process, or release exists.
+With Python 3.11+ and the [pinned reader](client/README.md) installed, run
+the following commands at the repository root. Use single quotes in PowerShell
+or a POSIX shell.
+
+```sh
+python -m client
+python -m client '{"operation":"identify","hints":{"extension":".csv"}}'
+python -m client '{"operation":"filter","family":["csv"]}'
+python -m client '{"operation":"express","id":"f33c90ca1de8549cbafa7c6551863abf3","distinction":"text"}'
+python -m client.rehearsal
+```
+
+The [rehearsal](client/rehearsal.py) uses invented invoices. Mapping
+`00123` and `123` to the number `123` loses the required text distinction.
+Copying the two strings preserves it on this table. Requiring an unassessed
+capability leaves the verdict unknown. A change from `1.00` to `1.0` preserves
+decimal equality and loses exact spelling. Check [mapping rules](docs/mappings.md)
+for domain restrictions, the explicit inverse and handling of missing data.
+
+## Inspect and reproduce
+
+Open [records.json](export/records.json) without running code. Look up a record
+by ID, follow its field's `bindings` keys into `evidence`, then inspect each
+claim, conditions, limitations, dependency citation and source. A null field
+records an unassessed observation. Its binding identifies the relevant scope.
+It supplies no assertion of absence. The [actionable product](knowledge/knowledge.json)
+and [cases](knowledge/cases.json) are generated from the same selection.
+See [maintenance and replay](docs/maintenance.md) for pins and checks.
+
+## Founding charter (historical)
 
 ## Purpose
 
