@@ -1,0 +1,18 @@
+{
+  "id": "f806984f95efb47209e5a499fe5b2986b",
+  "kind": "profile",
+  "subject": "csv-present",
+  "claims": [
+    {
+      "id": "profile-csv-present",
+      "revision": 1
+    }
+  ],
+  "links": [
+    {
+      "relation": "variant-of",
+      "target": "f1fe0d582104344b483936f1b15045fb3"
+    }
+  ],
+  "history": []
+}

@@ -1,0 +1,18 @@
+{
+  "id": "fe13643219fe54dd6bfe34c6a851f0df7",
+  "kind": "profile",
+  "subject": "avro-new",
+  "claims": [
+    {
+      "id": "profile-avro-new",
+      "revision": 1
+    }
+  ],
+  "links": [
+    {
+      "relation": "successor-of",
+      "target": "f4d03b3ceab7a41fcb639ef50901920a2"
+    }
+  ],
+  "history": []
+}

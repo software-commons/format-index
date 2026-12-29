@@ -1,0 +1,111 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^f[0-9a-f]{32}$"
+    },
+    "kind": {
+      "const": "profile"
+    },
+    "subject": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "claims": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]*$"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "id",
+          "revision"
+        ],
+        "additionalProperties": false
+      },
+      "uniqueItems": true,
+      "minItems": 1
+    },
+    "links": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "relation": {
+            "enum": [
+              "successor-of",
+              "variant-of"
+            ]
+          },
+          "target": {
+            "type": "string",
+            "pattern": "^f[0-9a-f]{32}$"
+          }
+        },
+        "required": [
+          "relation",
+          "target"
+        ],
+        "additionalProperties": false
+      },
+      "uniqueItems": true
+    },
+    "history": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "event": {
+            "enum": [
+              "renamed",
+              "split",
+              "merged",
+              "replaced",
+              "retired",
+              "withdrawn",
+              "corrected"
+            ]
+          },
+          "targets": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^f[0-9a-f]{32}$"
+            },
+            "uniqueItems": true
+          },
+          "decision": {
+            "type": "string",
+            "pattern": "\\S"
+          }
+        },
+        "required": [
+          "event",
+          "targets",
+          "decision"
+        ],
+        "additionalProperties": false
+      },
+      "uniqueItems": true
+    }
+  },
+  "required": [
+    "id",
+    "kind",
+    "subject",
+    "claims",
+    "links",
+    "history"
+  ],
+  "additionalProperties": false
+}

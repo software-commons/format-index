@@ -1,0 +1,1 @@
+{"basis":{"id":"rfc4180","kind":"source","revision":1},"citation":{"locator":"§2 items 1–7 and ABNF file/header/record/field/escaped/non-escaped/TEXTDATA, §3 optional parameters and file extension","modality":"descriptive"},"claim":{"id":"profile-csv-present","kind":"claim","revision":1},"id":"profile-csv-present-rfc4180","kind":"dependency","relation":"support","revision":1}

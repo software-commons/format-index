@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^c[0-9a-f]{32}$"
+    },
+    "origin": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "subject": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "entity": {
+      "type": "string",
+      "pattern": "^f[0-9a-f]{32}$"
+    },
+    "disposition": {
+      "enum": [
+        "proposed",
+        "admitted",
+        "withheld",
+        "duplicate",
+        "retired"
+      ]
+    },
+    "reason": {
+      "type": "string",
+      "pattern": "\\S"
+    }
+  },
+  "required": [
+    "id",
+    "origin",
+    "subject",
+    "entity",
+    "disposition",
+    "reason"
+  ],
+  "additionalProperties": false
+}
