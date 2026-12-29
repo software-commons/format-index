@@ -1,0 +1,1448 @@
+{
+  "records": [
+    {
+      "id": "old",
+      "label": "old",
+      "aliases": [],
+      "facts": {
+        "family": "fixture",
+        "profile": "base",
+        "extension": ".tab",
+        "media_type": "example/tab",
+        "edition": "1",
+        "expresses": [
+          "text",
+          "integer",
+          "null"
+        ],
+        "excludes": []
+      },
+      "bindings": {
+        "family": [
+          "old-policy"
+        ],
+        "profile": [
+          "old-policy"
+        ],
+        "extension": [
+          "old-policy"
+        ],
+        "media_type": [
+          "old-policy"
+        ],
+        "edition": [
+          "old-policy"
+        ],
+        "expresses": [
+          "old-policy"
+        ],
+        "excludes": [
+          "old-policy"
+        ]
+      },
+      "links": [],
+      "evidence": [
+        "old-policy"
+      ]
+    },
+    {
+      "id": "new",
+      "label": "new",
+      "aliases": [],
+      "facts": {
+        "family": "fixture",
+        "profile": "next",
+        "extension": ".tab",
+        "media_type": "example/tab",
+        "edition": "2",
+        "expresses": [
+          "integer"
+        ],
+        "excludes": [
+          "text",
+          "null"
+        ]
+      },
+      "bindings": {
+        "family": [
+          "new-policy"
+        ],
+        "profile": [
+          "new-policy"
+        ],
+        "extension": [
+          "new-policy"
+        ],
+        "media_type": [
+          "new-policy"
+        ],
+        "edition": [
+          "new-policy"
+        ],
+        "expresses": [
+          "new-policy"
+        ],
+        "excludes": [
+          "new-policy"
+        ]
+      },
+      "links": [],
+      "evidence": [
+        "new-policy"
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "request": {
+        "operation": "identify",
+        "hints": {
+          "extension": ".tab"
+        }
+      },
+      "verdict": "ambiguous",
+      "reason": "shared-hint"
+    },
+    {
+      "request": {
+        "operation": "identify",
+        "hints": {
+          "media_type": "example/tab"
+        }
+      },
+      "verdict": "ambiguous",
+      "reason": "shared-hint"
+    },
+    {
+      "request": {
+        "operation": "identify",
+        "hints": {
+          "profile": "base",
+          "extension": ".tab"
+        }
+      },
+      "verdict": "resolved",
+      "reason": "explicit-profile"
+    },
+    {
+      "request": {
+        "operation": "identify",
+        "hints": {
+          "profile": "base",
+          "edition": "2"
+        }
+      },
+      "verdict": "conflict",
+      "reason": "conflicting-hints"
+    },
+    {
+      "request": {
+        "operation": "identify",
+        "hints": {
+          "id": "new",
+          "extension": ".other"
+        }
+      },
+      "verdict": "conflict",
+      "reason": "conflicting-hints"
+    },
+    {
+      "request": {
+        "operation": "map",
+        "source": "old",
+        "target": "new",
+        "required": [
+          {
+            "field": "id",
+            "comparison": "exact"
+          }
+        ],
+        "rows": [
+          {
+            "input": {
+              "id": "00123"
+            },
+            "output": {
+              "id": 123
+            }
+          },
+          {
+            "input": {
+              "id": "123"
+            },
+            "output": {
+              "id": 123
+            }
+          }
+        ]
+      },
+      "verdict": "lossy",
+      "reason": "collision"
+    },
+    {
+      "request": {
+        "operation": "map",
+        "source": "old",
+        "target": "new",
+        "required": [
+          {
+            "field": "id",
+            "comparison": "exact"
+          }
+        ],
+        "rows": [
+          {
+            "input": {
+              "id": "00123"
+            },
+            "output": {
+              "id": "00123"
+            }
+          },
+          {
+            "input": {
+              "id": "123"
+            },
+            "output": {
+              "id": "123"
+            }
+          }
+        ]
+      },
+      "verdict": "preserved",
+      "reason": "equal"
+    },
+    {
+      "request": {
+        "operation": "map",
+        "source": "old",
+        "target": "new",
+        "required": [
+          {
+            "field": "id",
+            "comparison": "exact"
+          }
+        ],
+        "rows": [
+          {
+            "input": {
+              "id": "00123"
+            },
+            "output": {}
+          }
+        ]
+      },
+      "verdict": "lossy",
+      "reason": "omitted"
+    },
+    {
+      "request": {
+        "operation": "map",
+        "source": "old",
+        "target": "new",
+        "required": [
+          {
+            "field": "id",
+            "comparison": "fixed-width",
+            "width": 5
+          }
+        ],
+        "rows": [
+          {
+            "input": {
+              "id": "00123"
+            },
+            "output": {
+              "id": 123
+            }
+          },
+          {
+            "input": {
+              "id": "99999"
+            },
+            "output": {
+              "id": 99999
+            }
+          },
+          {
+            "input": {
+              "id": "00000"
+            },
+            "output": {
+              "id": 0
+            }
+          }
+        ]
+      },
+      "verdict": "preserved",
+      "reason": "equal"
+    },
+    {
+      "request": {
+        "operation": "map",
+        "source": "old",
+        "target": "new",
+        "required": [
+          {
+            "field": "id",
+            "comparison": "fixed-width",
+            "width": 5
+          }
+        ],
+        "rows": [
+          {
+            "input": {
+              "id": "00123"
+            },
+            "output": {
+              "id": 123
+            }
+          },
+          {
+            "input": {
+              "id": "123"
+            },
+            "output": {
+              "id": 123
+            }
+          }
+        ]
+      },
+      "verdict": "lossy",
+      "reason": "collision"
+    },
+    {
+      "request": {
+        "operation": "map",
+        "source": "old",
+        "target": "new",
+        "required": [
+          {
+            "field": "id",
+            "comparison": "fixed-width",
+            "width": 5
+          }
+        ],
+        "rows": [
+          {
+            "input": {
+              "id": "123"
+            },
+            "output": {
+              "id": 123
+            }
+          }
+        ]
+      },
+      "verdict": "unknown",
+      "reason": "outside-domain"
+    },
+    {
+      "request": {
+        "operation": "map",
+        "source": "old",
+        "target": "new",
+        "required": [
+          {
+            "field": "id",
+            "comparison": "exact"
+          }
+        ],
+        "rows": [
+          {
+            "input": {},
+            "output": {}
+          },
+          {
+            "input": {
+              "id": null
+            },
+            "output": {
+              "id": null
+            }
+          },
+          {
+            "input": {
+              "id": ""
+            },
+            "output": {
+              "id": ""
+            }
+          },
+          {
+            "input": {
+              "id": 0
+            },
+            "output": {
+              "id": 0
+            }
+          },
+          {
+            "input": {
+              "id": false
+            },
+            "output": {
+              "id": false
+            }
+          },
+          {
+            "input": {
+              "id": "unknown"
+            },
+            "output": {
+              "id": "unknown"
+            }
+          },
+          {
+            "input": {
+              "id": "default"
+            },
+            "output": {
+              "id": "default"
+            }
+          }
+        ]
+      },
+      "verdict": "preserved",
+      "reason": "equal"
+    },
+    {
+      "request": {
+        "operation": "map",
+        "source": "old",
+        "target": "new",
+        "required": [
+          {
+            "field": "id",
+            "comparison": "exact"
+          }
+        ],
+        "rows": [
+          {
+            "input": {
+              "id": 0
+            },
+            "output": {
+              "id": false
+            }
+          }
+        ]
+      },
+      "verdict": "lossy",
+      "reason": "changed"
+    },
+    {
+      "request": {
+        "operation": "map",
+        "source": "old",
+        "target": "new",
+        "required": [
+          {
+            "field": "id",
+            "comparison": "exact"
+          }
+        ],
+        "rows": [
+          {
+            "input": {},
+            "output": {
+              "id": null
+            }
+          },
+          {
+            "input": {
+              "id": null
+            },
+            "output": {
+              "id": null
+            }
+          }
+        ]
+      },
+      "verdict": "lossy",
+      "reason": "collision"
+    },
+    {
+      "request": {
+        "operation": "map",
+        "source": "old",
+        "target": "new",
+        "required": [
+          {
+            "field": "id",
+            "comparison": "exact",
+            "capability": "extension"
+          }
+        ],
+        "rows": [
+          {
+            "input": {
+              "id": "123"
+            },
+            "output": {
+              "id": "123"
+            }
+          }
+        ]
+      },
+      "verdict": "unknown",
+      "reason": "unresolved-capability"
+    },
+    {
+      "request": {
+        "operation": "map",
+        "source": "old",
+        "target": "new",
+        "required": [
+          {
+            "field": "id",
+            "comparison": "exact",
+            "capability": "null"
+          },
+          {
+            "field": "other",
+            "comparison": "exact",
+            "capability": "extension"
+          }
+        ],
+        "rows": [
+          {
+            "input": {
+              "id": null
+            },
+            "output": {
+              "id": null
+            }
+          }
+        ]
+      },
+      "verdict": "lossy",
+      "reason": "excluded-capability"
+    },
+    {
+      "request": {
+        "operation": "map",
+        "source": "old",
+        "target": "new",
+        "required": [
+          {
+            "field": "id",
+            "comparison": "nfc"
+          }
+        ],
+        "rows": [
+          {
+            "input": {
+              "id": "é"
+            },
+            "output": {
+              "id": "é"
+            }
+          }
+        ]
+      },
+      "verdict": "preserved",
+      "reason": "equal"
+    },
+    {
+      "request": {
+        "operation": "map",
+        "source": "old",
+        "target": "new",
+        "required": [
+          {
+            "field": "id",
+            "comparison": "utf8"
+          }
+        ],
+        "rows": [
+          {
+            "input": {
+              "id": "é"
+            },
+            "output": {
+              "id": "é"
+            }
+          }
+        ]
+      },
+      "verdict": "lossy",
+      "reason": "changed"
+    },
+    {
+      "request": {
+        "operation": "map",
+        "source": "old",
+        "target": "new",
+        "required": [
+          {
+            "field": "id",
+            "comparison": "exact"
+          }
+        ],
+        "rows": [
+          {
+            "input": {
+              "id": "1.00"
+            },
+            "output": {
+              "id": "1.0"
+            }
+          }
+        ]
+      },
+      "verdict": "lossy",
+      "reason": "changed"
+    },
+    {
+      "request": {
+        "operation": "map",
+        "source": "old",
+        "target": "new",
+        "required": [
+          {
+            "field": "id",
+            "comparison": "decimal"
+          }
+        ],
+        "rows": [
+          {
+            "input": {
+              "id": "1.00"
+            },
+            "output": {
+              "id": "1.0"
+            }
+          }
+        ]
+      },
+      "verdict": "preserved",
+      "reason": "equal"
+    },
+    {
+      "request": {
+        "operation": "map",
+        "source": "old",
+        "target": "new",
+        "required": [
+          {
+            "field": "id",
+            "comparison": "instant"
+          }
+        ],
+        "rows": [
+          {
+            "input": {
+              "id": "2025-01-01T01:00:00+01:00"
+            },
+            "output": {
+              "id": "2025-01-01T00:00:00Z"
+            }
+          }
+        ]
+      },
+      "verdict": "preserved",
+      "reason": "equal"
+    },
+    {
+      "request": {
+        "operation": "map",
+        "source": "old",
+        "target": "new",
+        "required": [
+          {
+            "field": "id",
+            "comparison": "exact"
+          }
+        ],
+        "rows": [
+          {
+            "input": {
+              "id": "2025-01-01T01:00:00+01:00"
+            },
+            "output": {
+              "id": "2025-01-01T00:00:00Z"
+            }
+          }
+        ]
+      },
+      "verdict": "lossy",
+      "reason": "changed"
+    },
+    {
+      "request": {
+        "operation": "map",
+        "source": "old",
+        "target": "new",
+        "required": [
+          {
+            "field": "id",
+            "comparison": "exact"
+          }
+        ],
+        "rows": [
+          {
+            "input": {
+              "id": [
+                "ab",
+                [
+                  "em",
+                  "c"
+                ]
+              ]
+            },
+            "output": {
+              "id": "abc"
+            }
+          },
+          {
+            "input": {
+              "id": [
+                "a",
+                [
+                  "em",
+                  "bc"
+                ]
+              ]
+            },
+            "output": {
+              "id": "abc"
+            }
+          }
+        ]
+      },
+      "verdict": "lossy",
+      "reason": "collision"
+    },
+    {
+      "request": {
+        "operation": "map",
+        "source": "old",
+        "target": "new",
+        "required": [
+          {
+            "field": "id",
+            "comparison": "exact"
+          }
+        ],
+        "rows": [
+          {
+            "input": {
+              "id": [
+                "x",
+                "y"
+              ]
+            },
+            "output": {
+              "id": [
+                "y",
+                "x"
+              ]
+            }
+          }
+        ]
+      },
+      "verdict": "lossy",
+      "reason": "changed"
+    },
+    {
+      "request": {
+        "operation": "map",
+        "source": "old",
+        "target": "new",
+        "required": [
+          {
+            "field": "id",
+            "comparison": "exact"
+          }
+        ],
+        "rows": [
+          {
+            "input": {
+              "id": [
+                [
+                  "x",
+                  1
+                ],
+                [
+                  "x",
+                  2
+                ]
+              ]
+            },
+            "output": {
+              "id": {
+                "x": 2
+              }
+            }
+          }
+        ]
+      },
+      "verdict": "lossy",
+      "reason": "changed"
+    },
+    {
+      "request": {
+        "operation": "validate",
+        "profile": "old",
+        "value": -2,
+        "rule": {
+          "kind": "integer",
+          "min": -2,
+          "max": 2
+        }
+      },
+      "verdict": "valid",
+      "reason": "in-range"
+    },
+    {
+      "request": {
+        "operation": "validate",
+        "profile": "old",
+        "value": 2,
+        "rule": {
+          "kind": "integer",
+          "min": -2,
+          "max": 2
+        }
+      },
+      "verdict": "valid",
+      "reason": "in-range"
+    },
+    {
+      "request": {
+        "operation": "validate",
+        "profile": "old",
+        "value": -3,
+        "rule": {
+          "kind": "integer",
+          "min": -2,
+          "max": 2
+        }
+      },
+      "verdict": "invalid",
+      "reason": "out-of-range"
+    },
+    {
+      "request": {
+        "operation": "validate",
+        "profile": "old",
+        "value": 3,
+        "rule": {
+          "kind": "integer",
+          "min": -2,
+          "max": 2
+        }
+      },
+      "verdict": "invalid",
+      "reason": "out-of-range"
+    },
+    {
+      "request": {
+        "operation": "validate",
+        "profile": "old",
+        "value": "99.99",
+        "rule": {
+          "kind": "decimal",
+          "precision": 4,
+          "scale": 2
+        }
+      },
+      "verdict": "valid",
+      "reason": "decimal-fit"
+    },
+    {
+      "request": {
+        "operation": "validate",
+        "profile": "old",
+        "value": "100.00",
+        "rule": {
+          "kind": "decimal",
+          "precision": 4,
+          "scale": 2
+        }
+      },
+      "verdict": "invalid",
+      "reason": "decimal-mismatch"
+    },
+    {
+      "request": {
+        "operation": "validate",
+        "profile": "old",
+        "value": "0.123",
+        "rule": {
+          "kind": "decimal",
+          "precision": 4,
+          "scale": 2
+        }
+      },
+      "verdict": "invalid",
+      "reason": "decimal-mismatch"
+    },
+    {
+      "request": {
+        "operation": "validate",
+        "profile": "old",
+        "value": "1.0",
+        "rule": {
+          "kind": "decimal",
+          "precision": 4,
+          "scale": 2
+        }
+      },
+      "verdict": "invalid",
+      "reason": "decimal-mismatch"
+    },
+    {
+      "request": {
+        "operation": "validate",
+        "profile": "old",
+        "value": "\"München, DE\",\"a\"\"b\",\"line\nbreak\",\r\n",
+        "rule": {
+          "kind": "csv",
+          "encoding": "utf-8",
+          "delimiter": ",",
+          "columns": 4
+        }
+      },
+      "verdict": "valid",
+      "reason": "parsed"
+    },
+    {
+      "request": {
+        "operation": "validate",
+        "profile": "old",
+        "value": "\"München, DE\",\"a\"\"b\",\"line\nbreak\",\r\n",
+        "rule": {
+          "kind": "csv",
+          "encoding": null,
+          "delimiter": ",",
+          "columns": 4
+        }
+      },
+      "verdict": "unknown",
+      "reason": "missing-encoding"
+    },
+    {
+      "request": {
+        "operation": "validate",
+        "profile": "old",
+        "value": "\"München, DE\",\"a\"\"b\",\"line\nbreak\",\r\n",
+        "rule": {
+          "kind": "csv",
+          "encoding": "other",
+          "delimiter": ",",
+          "columns": 4
+        }
+      },
+      "verdict": "unsupported",
+      "reason": "unsupported-encoding"
+    },
+    {
+      "request": {
+        "operation": "validate",
+        "profile": "old",
+        "value": "\"bad",
+        "rule": {
+          "kind": "csv",
+          "encoding": "utf-8",
+          "delimiter": ",",
+          "columns": 4
+        }
+      },
+      "verdict": "invalid",
+      "reason": "malformed"
+    },
+    {
+      "request": {
+        "operation": "validate",
+        "profile": "new",
+        "value": {
+          "n": 8,
+          "mode": "B"
+        },
+        "rule": {
+          "kind": "record",
+          "required": [
+            "n",
+            "mode"
+          ],
+          "fields": {
+            "n": {
+              "kind": "integer",
+              "min": 0,
+              "max": 8
+            },
+            "mode": {
+              "kind": "enum",
+              "values": [
+                "B",
+                "C"
+              ]
+            },
+            "extra": {
+              "kind": "text"
+            }
+          },
+          "extensions": "reject"
+        }
+      },
+      "verdict": "valid",
+      "reason": "matches"
+    },
+    {
+      "request": {
+        "operation": "validate",
+        "profile": "new",
+        "value": {
+          "n": 8,
+          "mode": "B"
+        },
+        "rule": {
+          "kind": "record",
+          "required": [
+            "n",
+            "mode",
+            "extra"
+          ],
+          "fields": {
+            "n": {
+              "kind": "integer",
+              "min": 0,
+              "max": 8
+            },
+            "mode": {
+              "kind": "enum",
+              "values": [
+                "B",
+                "C"
+              ]
+            },
+            "extra": {
+              "kind": "text"
+            }
+          },
+          "extensions": "reject"
+        }
+      },
+      "verdict": "invalid",
+      "reason": "required"
+    },
+    {
+      "request": {
+        "operation": "validate",
+        "profile": "new",
+        "value": {
+          "n": 9,
+          "mode": "B"
+        },
+        "rule": {
+          "kind": "record",
+          "required": [
+            "n",
+            "mode"
+          ],
+          "fields": {
+            "n": {
+              "kind": "integer",
+              "min": 0,
+              "max": 8
+            },
+            "mode": {
+              "kind": "enum",
+              "values": [
+                "B",
+                "C"
+              ]
+            },
+            "extra": {
+              "kind": "text"
+            }
+          },
+          "extensions": "reject"
+        }
+      },
+      "verdict": "invalid",
+      "reason": "out-of-range"
+    },
+    {
+      "request": {
+        "operation": "validate",
+        "profile": "new",
+        "value": {
+          "n": 8,
+          "mode": "A"
+        },
+        "rule": {
+          "kind": "record",
+          "required": [
+            "n",
+            "mode"
+          ],
+          "fields": {
+            "n": {
+              "kind": "integer",
+              "min": 0,
+              "max": 8
+            },
+            "mode": {
+              "kind": "enum",
+              "values": [
+                "B",
+                "C"
+              ]
+            },
+            "extra": {
+              "kind": "text"
+            }
+          },
+          "extensions": "reject"
+        }
+      },
+      "verdict": "invalid",
+      "reason": "not-listed"
+    },
+    {
+      "request": {
+        "operation": "validate",
+        "profile": "old",
+        "value": {
+          "n": 8,
+          "mode": "C"
+        },
+        "rule": {
+          "kind": "record",
+          "required": [
+            "n",
+            "mode"
+          ],
+          "fields": {
+            "n": {
+              "kind": "integer",
+              "min": 0,
+              "max": 9
+            },
+            "mode": {
+              "kind": "enum",
+              "values": [
+                "A",
+                "B"
+              ]
+            }
+          },
+          "extensions": "ignore"
+        }
+      },
+      "verdict": "invalid",
+      "reason": "not-listed"
+    },
+    {
+      "request": {
+        "operation": "validate",
+        "profile": "old",
+        "value": {
+          "n": 8,
+          "mode": "B",
+          "extra": "x"
+        },
+        "rule": {
+          "kind": "record",
+          "required": [
+            "n",
+            "mode"
+          ],
+          "fields": {
+            "n": {
+              "kind": "integer",
+              "min": 0,
+              "max": 9
+            },
+            "mode": {
+              "kind": "enum",
+              "values": [
+                "A",
+                "B"
+              ]
+            }
+          },
+          "extensions": "ignore"
+        }
+      },
+      "verdict": "valid",
+      "reason": "ignored"
+    },
+    {
+      "request": {
+        "operation": "validate",
+        "profile": "new",
+        "value": {
+          "n": 8,
+          "mode": "B",
+          "other": "x"
+        },
+        "rule": {
+          "kind": "record",
+          "required": [
+            "n",
+            "mode"
+          ],
+          "fields": {
+            "n": {
+              "kind": "integer",
+              "min": 0,
+              "max": 8
+            },
+            "mode": {
+              "kind": "enum",
+              "values": [
+                "B",
+                "C"
+              ]
+            },
+            "extra": {
+              "kind": "text"
+            }
+          },
+          "extensions": "reject"
+        }
+      },
+      "verdict": "invalid",
+      "reason": "forbidden"
+    },
+    {
+      "request": {
+        "operation": "validate",
+        "profile": "new",
+        "value": {
+          "n": 8,
+          "mode": "B",
+          "extra": "x"
+        },
+        "rule": {
+          "kind": "record",
+          "required": [
+            "n",
+            "mode"
+          ],
+          "fields": {
+            "n": {
+              "kind": "integer",
+              "min": 0,
+              "max": 8
+            },
+            "mode": {
+              "kind": "enum",
+              "values": [
+                "B",
+                "C"
+              ]
+            },
+            "extra": {
+              "kind": "text"
+            }
+          },
+          "extensions": "reject"
+        }
+      },
+      "verdict": "valid",
+      "reason": "matches"
+    },
+    {
+      "request": {
+        "operation": "map",
+        "source": "new",
+        "target": "old",
+        "required": [
+          {
+            "field": "extra",
+            "comparison": "exact"
+          }
+        ],
+        "rows": [
+          {
+            "input": {
+              "n": 8,
+              "mode": "B",
+              "extra": "x"
+            },
+            "output": {
+              "n": 8,
+              "mode": "B"
+            }
+          }
+        ]
+      },
+      "verdict": "lossy",
+      "reason": "omitted"
+    },
+    {
+      "request": {
+        "operation": "map",
+        "source": "old",
+        "target": "new",
+        "required": [
+          {
+            "field": "n",
+            "comparison": "exact"
+          }
+        ],
+        "rows": [
+          {
+            "input": {
+              "n": 8,
+              "mode": "B"
+            },
+            "output": {
+              "n": 8,
+              "mode": "B"
+            }
+          }
+        ]
+      },
+      "verdict": "preserved",
+      "reason": "equal"
+    },
+    {
+      "request": {
+        "operation": "validate",
+        "profile": "old",
+        "value": [
+          "manifest",
+          "invoice"
+        ],
+        "rule": {
+          "kind": "package",
+          "members": [
+            "manifest",
+            "invoice"
+          ]
+        }
+      },
+      "verdict": "valid",
+      "reason": "present"
+    },
+    {
+      "request": {
+        "operation": "validate",
+        "profile": "old",
+        "value": [
+          "invoice"
+        ],
+        "rule": {
+          "kind": "package",
+          "members": [
+            "manifest",
+            "invoice"
+          ]
+        }
+      },
+      "verdict": "invalid",
+      "reason": "missing-member"
+    },
+    {
+      "request": {
+        "operation": "validate",
+        "profile": "old",
+        "value": [
+          "manifest"
+        ],
+        "rule": {
+          "kind": "package",
+          "members": [
+            "manifest",
+            "invoice"
+          ]
+        }
+      },
+      "verdict": "invalid",
+      "reason": "missing-member"
+    },
+    {
+      "request": {
+        "operation": "validate",
+        "profile": "old",
+        "value": null,
+        "rule": {
+          "kind": "package",
+          "members": [
+            "manifest",
+            "invoice"
+          ]
+        }
+      },
+      "verdict": "unsupported",
+      "reason": "uninspected"
+    },
+    {
+      "request": {
+        "operation": "validate",
+        "profile": "old",
+        "value": [
+          "manifest",
+          "receipt"
+        ],
+        "rule": {
+          "kind": "package",
+          "members": [
+            "manifest",
+            "receipt"
+          ]
+        }
+      },
+      "verdict": "valid",
+      "reason": "present"
+    },
+    {
+      "request": {
+        "operation": "validate",
+        "profile": "old",
+        "value": [
+          "receipt"
+        ],
+        "rule": {
+          "kind": "package",
+          "members": [
+            "manifest",
+            "receipt"
+          ]
+        }
+      },
+      "verdict": "invalid",
+      "reason": "missing-member"
+    },
+    {
+      "request": {
+        "operation": "validate",
+        "profile": "old",
+        "value": [
+          "manifest"
+        ],
+        "rule": {
+          "kind": "package",
+          "members": [
+            "manifest",
+            "receipt"
+          ]
+        }
+      },
+      "verdict": "invalid",
+      "reason": "missing-member"
+    },
+    {
+      "request": {
+        "operation": "validate",
+        "profile": "old",
+        "value": null,
+        "rule": {
+          "kind": "package",
+          "members": [
+            "manifest",
+            "receipt"
+          ]
+        }
+      },
+      "verdict": "unsupported",
+      "reason": "uninspected"
+    }
+  ]
+}
