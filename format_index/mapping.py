@@ -8,7 +8,7 @@ import unicodedata
 from datetime import datetime, timezone
 from decimal import Decimal
 
-VERSION = "1.1.1"
+VERSION = "1.1.2"
 
 
 def _require(condition, message):
@@ -278,8 +278,13 @@ def _rule(rule, nested=False):
     elif kind == "decimal":
         _require(0 <= rule["scale"] <= rule["precision"] and rule["precision"] > 0,
                  "invalid precision or scale")
-    elif kind in ("enum", "package"):
-        _names(rule["values"] if kind == "enum" else rule["members"])
+    elif kind == "enum":
+        values = rule["values"]
+        _require(isinstance(values, list) and values, "expected enum values")
+        _require(all(isinstance(v, str) and v for v in values), "expected nonempty strings")
+        _require(len(set(values)) == len(values), "duplicate enum value")
+    elif kind == "package":
+        _names(rule["members"])
     elif kind == "csv":
         _require(rule["delimiter"] in (",", ";", "\t", "|") and rule["columns"] > 0,
                  "invalid dialect")

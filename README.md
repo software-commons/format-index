@@ -7,8 +7,9 @@ release. See the [scope](research/scope.md), [acceptance register](research/acce
 and [license scope](NOTICE).
 
 The [consumer review](research/consumer-review.md) covers rules and adapter 1.1.0,
-with dataset and schema 1.0.0. The [1.1.1 adapter](docs/mappings.md) changes
-how the host preserves inputs for replay. It needs separate review.
+with dataset and schema 1.0.0. The [1.1.2 adapter](docs/mappings.md) retains
+the 1.1.1 replay changes and accepts spaces and tabs as literal enum values.
+These adapter changes require separate review.
 
 ## Try the offline client
 

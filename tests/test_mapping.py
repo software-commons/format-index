@@ -12,6 +12,32 @@ DATA = json.loads((Path(__file__).resolve().parents[1] / "fixtures/mapping.json"
 
 
 class MappingTests(unittest.TestCase):
+    def test_enum_literals_preserve_whitespace(self):
+        rule = dict(kind="enum", values=[" ", "\t", "A", " A", "unknown"])
+        for value, expected in [(" ", "valid"), ("\t", "valid"), ("A", "valid"),
+                                (" A", "valid"), ("unknown", "valid"), ("", "invalid"),
+                                ("  ", "invalid"), ("A ", "invalid"), ("a", "invalid"),
+                                (None, "invalid")]:
+            with self.subTest(value=value):
+                request = dict(operation="validate", profile="old", rule=rule, value=value)
+                result = evaluate(request, DATA["records"])
+                self.assertEqual(expected, result["verdict"])
+                self.assertEqual(value, result["checks"][0]["supplied"])
+                self.assertEqual(request, result["request"])
+
+    def test_enum_declarations_and_metadata_remain_strict(self):
+        for values in (None, "A", [], [""], ["A", ""], [" ", " "], ["\t", "\t"],
+                       ["A", None], [1], [False], [[]], [{}]):
+            with self.subTest(values=values), self.assertRaises(ValueError):
+                evaluate(dict(operation="validate", profile="old", value="A",
+                              rule=dict(kind="enum", values=values)), DATA["records"])
+        for rule in (dict(kind="package", members=[" "]),
+                     dict(kind="record", fields={"\t": dict(kind="text")}, required=[],
+                          extensions="reject")):
+            with self.subTest(rule=rule), self.assertRaises(ValueError):
+                evaluate(dict(operation="validate", profile="old", rule=rule, value=None),
+                         DATA["records"])
+
     def test_deep_extension_can_be_preserved_and_replayed(self):
         nested = "x"
         for _ in range(525):
