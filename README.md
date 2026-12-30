@@ -4,7 +4,7 @@ Format Index answers two questions separately. Can a declared profile
 represent a distinction? Does the proposed mapping keep it for these inputs?
 The candidate covers nine profiles. It has no live trust approval or public
 release. See the [scope](research/scope.md), [acceptance register](research/acceptance.md)
-and [terms](LICENSE).
+and [license scope](NOTICE).
 
 The [consumer review](research/consumer-review.md) covers rules and adapter 1.1.0,
 with dataset and schema 1.0.0. The [1.1.1 adapter](docs/mappings.md) changes
@@ -43,3 +43,7 @@ and [cases](knowledge/cases.json) are generated from the same selection.
 See [maintenance and replay](docs/maintenance.md) for pins and checks.
 
 For historical context see the [original founding charter](https://github.com/software-commons/format-index/blob/d0c6f10981ee5f9840d2cd73ae638d1461150656/README.md#founding-charter-historical). For current scope across projects see the [Software Commons knowledge architecture](https://github.com/software-commons/.github/blob/main/docs/KNOWLEDGE_ARCHITECTURE.md).
+
+## License and attribution
+
+For authorized original contributions, [Apache-2.0](LICENSE) covers code and tests. [CC BY 4.0](LICENSE-DATA) covers data and documentation. Credit Software Commons Format Index contributors and retain individual credits. See [NOTICE](NOTICE) for attribution, exclusions and upstream terms. Existing grants and specific notices remain in effect.
