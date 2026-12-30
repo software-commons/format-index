@@ -5,8 +5,9 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from commons_engine import encode, parse
+from commons_engine import digest, encode, parse
 from client import execute
+from format_index import mapping
 from format_index.mapping import evaluate
 
 PACKAGE = Path("knowledge/knowledge.json")
@@ -105,6 +106,54 @@ class Acceptance(unittest.TestCase):
                 if isinstance(value, str) and "\n" in value:
                     self.assertIn("column-count", reasons)
 
+    def test_csv_replay_records_the_limit_separately_from_the_request(self):
+        request = dict(operation="validate", profile=IDS["csv-present"], value="x;abcde",
+                       rule=dict(kind="csv", columns=2, delimiter=";", encoding="utf-8"))
+        self.addCleanup(csv.field_size_limit, csv.field_size_limit())
+        csv.field_size_limit(5)
+        saved = self.both(request, "valid")
+        self.assertEqual("5", saved["csv_field_size_limit"])
+        self.assertEqual(request, saved["request"])
+        self.assertEqual(digest(encode(request)), saved["input_sha256"])
+        csv.field_size_limit(4)
+        with self.assertRaisesRegex(ValueError, "CSV field size limit"):
+            mapping.require_csv_field_size_limit(saved["csv_field_size_limit"])
+        self.assertEqual(4, csv.field_size_limit())
+        limited = self.both(request, "unsupported")
+        self.assertEqual("4", limited["csv_field_size_limit"])
+        self.assertEqual("parser-limit", limited["checks"][0]["reason"])
+        self.assertEqual(saved["input_sha256"], limited["input_sha256"])
+        self.assertEqual(4, csv.field_size_limit())
+        csv.field_size_limit(5)
+        mapping.require_csv_field_size_limit(saved["csv_field_size_limit"])
+        self.assertEqual(saved, execute(PACKAGE, saved["request"], sha256=saved["identity"]["sha256"]))
+
+    def test_csv_replay_metadata_tracks_parser_use(self):
+        request = dict(operation="validate", profile=IDS["csv-present"], value=None,
+                       rule=dict(kind="csv", columns=2, delimiter=";", encoding="utf-8"))
+        self.assertNotIn("csv_field_size_limit", self.both(request, "invalid"))
+        plain = dict(request, rule=dict(kind="text"), value="x;abcde")
+        self.assertNotIn("csv_field_size_limit", self.both(plain, "valid"))
+        self.addCleanup(csv.field_size_limit, csv.field_size_limit())
+        csv.field_size_limit(4)
+        for value, failure in [('x;"abc', "malformed"), ("x\nx;abcde", "parser-limit")]:
+            case = dict(request, value=value)
+            result = self.both(case, "invalid")
+            self.assertEqual("4", result["csv_field_size_limit"])
+            self.assertEqual(result["csv_field_size_limit"], evaluate(case, ROWS)["csv_field_size_limit"])
+            self.assertEqual(failure, result["checks"][0]["reason"])
+            if failure == "parser-limit":
+                self.assertEqual([0], result["checks"][-1]["rows"])
+
+    def test_csv_replay_rejects_observed_drift_even_on_parser_error(self):
+        for value in ("x;y", 'x;"y'):
+            request = dict(operation="validate", profile=IDS["csv-present"], value=value,
+                           rule=dict(kind="csv", columns=2, delimiter=";", encoding="utf-8"))
+            with patch("csv.field_size_limit", side_effect=[5, 4]) as limit:
+                with self.assertRaisesRegex(ValueError, "CSV field size limit"):
+                    evaluate(request, ROWS)
+                self.assertEqual([(), ()], [call.args for call in limit.call_args_list])
+
     def test_record_keeps_all_violations(self):
         rule = dict(kind="record", required=["id"], extensions="reject",
                     fields=dict(id=dict(kind="text"), n=dict(kind="integer", min=0, max=1)))
@@ -133,10 +182,10 @@ class Acceptance(unittest.TestCase):
 
     def test_old_installation_and_stale_response(self):
         request = dict(operation="identify", hints=dict(family="json", edition="RFC7159"))
-        for version in (None, "1.0.0", "1.1.0", "1.1.1"):
+        for version in (None, "1.0.0", "1.1.0", "1.1.1", "1.1.2"):
             with patch("format_index.mapping.VERSION", version), self.assertRaisesRegex(ValueError, "installed adapter"):
                 execute(PACKAGE, request)
-        for version in ("1.0.0", "1.1.1"):
+        for version in ("1.0.0", "1.1.1", "1.1.2"):
             stale = {"adapter": version, "verdict": "conflict"}
             with patch("format_index.mapping.evaluate", return_value=stale):
                 with self.assertRaisesRegex(ValueError, "adapter response"):

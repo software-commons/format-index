@@ -8,12 +8,18 @@ import unicodedata
 from datetime import datetime, timezone
 from decimal import Decimal
 
-VERSION = "1.1.2"
+VERSION = "1.1.3"
 
 
 def _require(condition, message):
     if not condition:
         raise ValueError(message)
+
+
+def require_csv_field_size_limit(expected):
+    """Check a saved CSV limit without changing the interpreter's parser settings."""
+    _require(type(expected) is str and expected == str(csv.field_size_limit()),
+             "CSV field size limit mismatch")
 
 
 def _keys(obj, required, optional=()):
@@ -306,6 +312,7 @@ def _validate(request, records):
     rule, value = request["rule"], request["value"]
     _rule(rule)
     checks = []
+    replay = {}
 
     def report(field, expected, supplied, verdict, reason, **extra):
         checks.append(_check(field, expected, supplied, verdict, "caller constraint", reason,
@@ -353,6 +360,8 @@ def _validate(request, records):
         else:
             table = []
             complete = False
+            # Keep even limits outside the portable JSON integer range exact.
+            replay["csv_field_size_limit"] = str(csv.field_size_limit())
             try:
                 table.extend(csv.reader(io.StringIO(value, newline=""),
                                         delimiter=rule["delimiter"], strict=True))
@@ -362,6 +371,7 @@ def _validate(request, records):
                     report("$", rule, value, "unsupported", "parser-limit")
                 else:
                     report("$", rule, value, "invalid", "malformed")
+            require_csv_field_size_limit(replay["csv_field_size_limit"])
             # A later parser failure cannot erase completed records.
             bad_rows = [i for i, row in enumerate(table) if len(row) != rule["columns"]]
             if bad_rows or (complete and not table):
@@ -387,7 +397,7 @@ def _validate(request, records):
         scalar("$", rule, value)
     return dict(_result(request, "one instance under caller rule only", checks,
                         ["invalid", "unknown", "unsupported", "valid"]),
-                identity_evidence=list(profile["evidence"]))
+                identity_evidence=list(profile["evidence"]), **replay)
 
 
 def evaluate(request, records):

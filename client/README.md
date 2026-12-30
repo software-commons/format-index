@@ -30,6 +30,10 @@ canonical document hash. Keep the request bytes, package, interpreter and
 response together for replay. This host never supplies a trust approval.
 An unqualified decision can support experimentation within its written scope.
 
+For decoded CSV text, also compare the returned `csv_field_size_limit`.
+The request digest alone cannot identify the parser settings. Follow the
+[CSV replay procedure](../docs/mappings.md#csv-replay) in an isolated worker.
+
 The rehearsal uses the client's public calls on a single pinned package.
 It checks a Protocol request for a text payload, CSV ambiguity, resolution
 and conflicting hints. An Integration caller tests a finite text mapping,
@@ -113,7 +117,7 @@ Invalidate current use after expiry, withdrawal or a material change to
 source, selection, scope, reader, rule or policy. Regenerate from a newly
 reviewed selection and refresh the external trusted list before restoring
 any authorization. Preserve previous bytes for historical replay. The
-adapter 1.1.2 accepts format-index data 1.0.0 and rules 1.1.0 under operation
+adapter 1.1.3 accepts format-index data 1.0.0 and rules 1.1.0 under operation
 policy revision 2. Use the original checkout for historical adapter behavior. It rejects explicit use of unresolved identities and
 limits hint matching to the remaining inventory. See
 `unavailable_identities` for omitted IDs and evidence keys. Isolated
