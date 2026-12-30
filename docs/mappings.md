@@ -1,6 +1,6 @@
 # Explicit transfer contracts
 
-Adapter 1.1.2 supplements the Commons Engine projection. The core interpreter compares typed facts and tests capabilities. It cannot group arbitrary input rows by output, apply Unicode or decimal equivalence, parse delimited text or test nested caller constraints. Install the adapter separately by copying the `format_index` directory onto the consumer's Python 3.11+ import path. No third-party dependencies are required. Invoke `from format_index.mapping import evaluate`, then `evaluate(request, records)` with the already validated projected record list. Every record must have its exact id, facts, field bindings and evidence keys. Do not pass unverified raw evidence, stale projections or mixed editions.
+Adapter 1.1.3 supplements the Commons Engine projection. The core interpreter compares typed facts and tests capabilities. It cannot group arbitrary input rows by output, apply Unicode or decimal equivalence, parse delimited text or test nested caller constraints. Install the adapter separately by copying the `format_index` directory onto the consumer's Python 3.11+ import path. No third-party dependencies are required. Invoke `from format_index.mapping import evaluate`, then `evaluate(request, records)` with the already validated projected record list. Every record must have its exact id, facts, field bindings and evidence keys. Do not pass unverified raw evidence, stale projections or mixed editions.
 
 All requests are JSON objects with unique keys, Unicode scalar strings, portable integers and no floating-point numbers. The caller must reject duplicate keys before decoding. Invalid request shapes, unsupported rules and absent IDs raise ValueError. All results contain the request, scope, verdict, checks, adapter edition and qualified=false. An empty check evidence list denotes a caller stipulation or local calculation. The profile identity references are separate from that stipulation. Neither a successful sample nor a caller declaration establishes production conformance. No business meaning, real product support or release trust is inferred.
 
@@ -62,13 +62,45 @@ Optional capability names a required target distinction. The check consults expl
 
 Rules are caller constraints, never implied by an identifier. The supported scalar kinds are text (including empty), integer with inclusive min and max, enum with unique nonempty string values, and decimal with precision and exact scale on a decimal string. Record rules require fields mapped to scalar rules, a required name list and an extensions policy of reject, ignore or preserve. Ignoring a field accepts the instance but does not promise preservation. Check the transfer table separately.
 
-Adapter 1.1.2 compares enum values literally, including whitespace. For
+Since 1.1.2 the adapter compares enum values literally, including whitespace. For
 `{"kind":"enum","values":[" ","\t","A"]}`, a single space, a tab and
 `"A"` are valid. Two spaces and the empty string are invalid inputs.
 An empty string in the declaration itself is a request error. Use the
 matching client and adapter from the same checkout for replay.
 
 For csv, provide a decoded string, columns and a delimiter from comma, semicolon, tab or vertical bar. Declare encoding utf-8. Omission, null and reserved metadata (unknown, unresolved, unsupported, inapplicable, n/a, ignoring case and outer whitespace) leave the encoding check unknown. A different named encoding is unsupported. An empty or ill-typed declaration is a request error. Literal content is never replaced. Decoded type, parsing and completed row widths are independently checked. An invalid result takes precedence over unknown, then unsupported, then valid. A partial table after a parser error can establish a violation on completed rows but cannot establish validity. Python csv.reader strict mode checks only this parser dialect and the column count. It does not verify pre-decoding bytes or establish standards compliance. For package, provide required members as a list in the rule and an inspected list of member names as the value. Each required name must occur exactly once. A null inspection is unsupported. This does not inspect compressed bytes, validate member content or resolve manifest references.
+
+### CSV replay
+
+When validation parses decoded CSV text, adapter 1.1.3 records
+`csv_field_size_limit` on the result, including on parser failure. This is
+the decimal text of `csv.field_size_limit()` so even large limits round-trip
+exactly. It is absent when the parser did not run. The client still hashes
+only the canonical request in `input_sha256`. For two columns, delimiter
+`;` and encoding `utf-8`, the same `x;abcde` is valid at limit 5 and
+unsupported with `parser-limit` at 4.
+
+Use an isolated worker where no other code changes the limit. Given a
+saved client result for decoded CSV text and the original package path,
+check the setting before replay and compare the complete response.
+
+```python
+from client import execute
+from commons_engine import encode
+from format_index.mapping import require_csv_field_size_limit
+
+require_csv_field_size_limit(saved["csv_field_size_limit"])
+actual = execute(path, saved["request"], sha256=saved["identity"]["sha256"])
+if encode(actual) != encode(saved):
+    raise ValueError("CSV replay differs")
+```
+
+The preflight raises `ValueError` on mismatch. Neither it nor the adapter
+sets the limit. The adapter checks again after parsing and rejects observed
+drift. These checks cannot detect a change that is reversed between reads.
+For CLI replay, compare the setting in the response as well. Earlier adapters
+need a separate record of the limit and their original checkout. A missing
+record gives no basis to assume a default.
 
 ## Synthetic controls and replay
 

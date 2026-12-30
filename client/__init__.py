@@ -50,7 +50,7 @@ def execute(path, request, *, sha256=None):
     if name in ADAPTER:
         from format_index import mapping
 
-        require(getattr(mapping, "VERSION", None) == "1.1.2", "unsupported installed adapter version")
+        require(getattr(mapping, "VERSION", None) == "1.1.3", "unsupported installed adapter version")
         require(doc["dataset"] == "format-index" and doc["edition"] == "1.0.0",
                 "unsupported adapter dataset or edition")
         require(doc["rules"]["edition"] == "1.1.0", "unsupported adapter rule edition")
