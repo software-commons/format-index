@@ -113,7 +113,7 @@ Invalidate current use after expiry, withdrawal or a material change to
 source, selection, scope, reader, rule or policy. Regenerate from a newly
 reviewed selection and refresh the external trusted list before restoring
 any authorization. Preserve previous bytes for historical replay. The
-adapter 1.1.0 accepts format-index data 1.0.0 and rules 1.1.0 under operation
+adapter 1.1.1 accepts format-index data 1.0.0 and rules 1.1.0 under operation
 policy revision 2. Use the original checkout for historical adapter behavior. It rejects explicit use of unresolved identities and
 limits hint matching to the remaining inventory. See
 `unavailable_identities` for omitted IDs and evidence keys. Isolated

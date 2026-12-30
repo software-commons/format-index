@@ -1,8 +1,14 @@
 # Explicit transfer contracts
 
-Adapter 1.1.0 supplements the Commons Engine projection. The core interpreter compares typed facts and tests capabilities. It cannot group arbitrary input rows by output, apply Unicode or decimal equivalence, parse delimited text or test nested caller constraints. Install the adapter separately by copying the `format_index` directory onto the consumer's Python 3.11+ import path. No third-party dependencies are required. Invoke `from format_index.mapping import evaluate`, then `evaluate(request, records)` with the already validated projected record list. Every record must have its exact id, facts, field bindings and evidence keys. Do not pass unverified raw evidence, stale projections or mixed editions.
+Adapter 1.1.1 supplements the Commons Engine projection. The core interpreter compares typed facts and tests capabilities. It cannot group arbitrary input rows by output, apply Unicode or decimal equivalence, parse delimited text or test nested caller constraints. Install the adapter separately by copying the `format_index` directory onto the consumer's Python 3.11+ import path. No third-party dependencies are required. Invoke `from format_index.mapping import evaluate`, then `evaluate(request, records)` with the already validated projected record list. Every record must have its exact id, facts, field bindings and evidence keys. Do not pass unverified raw evidence, stale projections or mixed editions.
 
 All requests are JSON objects with unique keys, Unicode scalar strings, portable integers and no floating-point numbers. The caller must reject duplicate keys before decoding. Invalid request shapes, unsupported rules and absent IDs raise ValueError. All results contain the request, scope, verdict, checks, adapter edition and qualified=false. An empty check evidence list denotes a caller stipulation or local calculation. The profile identity references are separate from that stipulation. Neither a successful sample nor a caller declaration establishes production conformance. No business meaning, real product support or release trust is inferred.
+
+The 1.1.1 patch keeps the 1.1.0 rules and uses a separate copy of the
+request for replay. Reusing an input table or editing a returned check
+leaves the saved request intact. Returned identity evidence is independent
+of the caller's profile records. Treat the saved request as read-only
+when verifying its digest.
 
 ## Identify
 
