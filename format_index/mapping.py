@@ -8,7 +8,7 @@ import unicodedata
 from datetime import datetime, timezone
 from decimal import Decimal
 
-VERSION = "1.1.0"
+VERSION = "1.1.1"
 
 
 def _require(condition, message):
@@ -63,8 +63,10 @@ def _check(field, expected, supplied, verdict, role, reason, evidence, **details
 
 def _result(request, scope, checks, order):
     verdict = next(v for v in order if any(c["verdict"] == v for c in checks))
-    return dict(operation=request["operation"], request=request, verdict=verdict,
-                scope=scope, checks=checks, qualified=False, adapter=VERSION)
+    # Snapshot both JSON trees without sharing quoted values or imposing
+    # deepcopy's lower recursion limit on nested extension fields.
+    return dict(operation=request["operation"], request=json.loads(json.dumps(request)), verdict=verdict,
+                scope=scope, checks=json.loads(json.dumps(checks)), qualified=False, adapter=VERSION)
 
 
 def _record(records, key):
@@ -253,7 +255,7 @@ def _mapping(request, records):
             checks.append(_check(field, before, after, verdict, "mapping", reason, [], **details))
     return dict(_result(request, "all entries in supplied finite table only", checks,
                         ["lossy", "unknown", "preserved"]),
-                identity_evidence={r["id"]: r["evidence"] for r in (source, target)},
+                identity_evidence={r["id"]: list(r["evidence"]) for r in (source, target)},
                 product_behavior="unassessed")
 
 
@@ -380,7 +382,7 @@ def _validate(request, records):
         scalar("$", rule, value)
     return dict(_result(request, "one instance under caller rule only", checks,
                         ["invalid", "unknown", "unsupported", "valid"]),
-                identity_evidence=profile["evidence"])
+                identity_evidence=list(profile["evidence"]))
 
 
 def evaluate(request, records):

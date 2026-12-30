@@ -114,7 +114,7 @@ class Acceptance(unittest.TestCase):
 
     def test_old_installation_and_stale_response(self):
         request = dict(operation="identify", hints=dict(family="json", edition="RFC7159"))
-        for version in (None, "1.0.0"):
+        for version in (None, "1.0.0", "1.1.0"):
             with patch("format_index.mapping.VERSION", version), self.assertRaisesRegex(ValueError, "installed adapter"):
                 execute(PACKAGE, request)
         with patch("format_index.mapping.evaluate", return_value={"adapter": "1.0.0", "verdict": "conflict"}):

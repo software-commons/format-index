@@ -1,4 +1,6 @@
 """Offline Format Index host. No package-supplied code runs here."""
+from copy import deepcopy
+
 from commons_engine import Engine, VERSION, digest, encode, read_package
 from commons_engine.algorithms import require
 
@@ -48,7 +50,7 @@ def execute(path, request, *, sha256=None):
     if name in ADAPTER:
         from format_index import mapping
 
-        require(getattr(mapping, "VERSION", None) == "1.1.0", "unsupported installed adapter version")
+        require(getattr(mapping, "VERSION", None) == "1.1.1", "unsupported installed adapter version")
         require(doc["dataset"] == "format-index" and doc["edition"] == "1.0.0",
                 "unsupported adapter dataset or edition")
         require(doc["rules"]["edition"] == "1.1.0", "unsupported adapter rule edition")
@@ -86,4 +88,4 @@ def execute(path, request, *, sha256=None):
     if name == "express":
         metadata(args.get("distinction"))
     result = engine.run(name, **args)
-    return {**result, "inputs": args, "request": request}
+    return {**result, "inputs": deepcopy(args), "request": deepcopy(request)}

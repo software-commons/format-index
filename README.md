@@ -6,7 +6,9 @@ The candidate covers nine profiles. It has no live trust approval or public
 release. See the [scope](research/scope.md), [acceptance register](research/acceptance.md)
 and [terms](LICENSE).
 
-See the [consumer review](research/consumer-review.md) for rules and adapter 1.1.0, with dataset and schema 1.0.0.
+The [consumer review](research/consumer-review.md) covers rules and adapter 1.1.0,
+with dataset and schema 1.0.0. The [1.1.1 adapter](docs/mappings.md) changes
+how the host preserves inputs for replay. It needs separate review.
 
 ## Try the offline client
 

@@ -2,6 +2,7 @@
 
 import json
 import unittest
+from copy import deepcopy
 from pathlib import Path
 
 from format_index.mapping import evaluate
@@ -11,6 +12,55 @@ DATA = json.loads((Path(__file__).resolve().parents[1] / "fixtures/mapping.json"
 
 
 class MappingTests(unittest.TestCase):
+    def test_deep_extension_can_be_preserved_and_replayed(self):
+        nested = "x"
+        for _ in range(525):
+            nested = [nested]
+        request = dict(operation="validate", profile="old", value={"z": nested},
+                       rule=dict(kind="record", fields={}, required=[], extensions="preserve"))
+        result = evaluate(request, DATA["records"])
+        self.assertEqual("valid", result["verdict"])
+        nested.clear()
+        self.assertEqual(json.dumps(result), json.dumps(evaluate(result["request"], DATA["records"])))
+
+    def test_reuse_of_a_mapping_input_preserves_the_first_result(self):
+        request = dict(operation="map", source="old", target="new",
+                       required=[dict(field="id", comparison="exact")],
+                       rows=[dict(input={"id": ["003"]}, output={"id": ["003"]})])
+        first = evaluate(request, DATA["records"])
+        request["rows"][0]["output"]["id"][0] = "004"
+        self.assertEqual("lossy", evaluate(request, DATA["records"])["verdict"])
+        self.assertEqual("preserved", first["verdict"])
+        self.assertEqual(first, evaluate(first["request"], DATA["records"]))
+
+    def test_collision_witness_is_independent_of_request(self):
+        request = deepcopy(DATA["cases"][5]["request"])
+        result = evaluate(request, DATA["records"])
+        collision = next(c for c in result["checks"] if c["reason"] == "collision")
+        collision["expected"][0].clear()
+        self.assertEqual(DATA["cases"][5]["request"], request)
+        self.assertEqual(request, result["request"])
+
+    def test_identity_evidence_belongs_to_the_result(self):
+        records = deepcopy(DATA["records"])
+        request = DATA["cases"][5]["request"]
+        result = evaluate(request, records)
+        result["identity_evidence"]["new"].clear()
+        self.assertEqual(DATA["records"], records)
+        self.assertTrue(evaluate(request, records)["identity_evidence"]["new"])
+
+    def test_nested_validation_rule_and_evidence_are_independent(self):
+        records = deepcopy(DATA["records"])
+        rule = dict(kind="record", extensions="reject", required=["x"],
+                    fields={"x": dict(kind="integer", min=0, max=1)})
+        request = dict(operation="validate", profile="old", value={"x": 1}, rule=rule)
+        result = evaluate(request, records)
+        result["checks"][-1]["expected"]["max"] = 0
+        result["identity_evidence"].clear()
+        self.assertEqual(1, rule["fields"]["x"]["max"])
+        self.assertEqual(DATA["records"], records)
+        self.assertEqual("valid", evaluate(result["request"], records)["verdict"])
+
     def test_frozen(self):
         self.assertEqual(55, len(DATA["cases"]))
         for n, case in enumerate(DATA["cases"]):

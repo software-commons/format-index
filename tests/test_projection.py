@@ -71,6 +71,22 @@ class Projection(unittest.TestCase):
                 query("get", id=name)
         self.assertIsNone(query("compare", left="p1", right="p1")["value"]["media_type"]["equal"])
 
+    def test_filter_request_is_a_snapshot(self):
+        request = dict(operation="filter", profile=["1", "2"])
+        result = execute(self.package, request)
+        request["profile"].clear()
+        self.assertEqual(["1", "2"], result["request"]["profile"])
+        self.assertEqual(result, execute(self.package, result["request"]))
+
+    def test_adapter_request_matches_digest_after_edits(self):
+        request = dict(operation="identify", hints={"profile": "0"})
+        result = execute(self.package, request)
+        result["checks"][-1]["supplied"]["profile"] = "1"
+        self.assertEqual("0", request["hints"]["profile"])
+        request["hints"].clear()
+        self.assertEqual(digest(encode(result["request"])), result["input_sha256"])
+        self.assertEqual(["p0"], execute(self.package, result["request"])["candidates"])
+
     def test_condition(self):
         for term, value in (("text", "expressible"), ("bytes", "excluded"), ("offset", "unresolved")):
             self.assertEqual(value, self.engine.run("express", id="p1", distinction=term)["value"])
