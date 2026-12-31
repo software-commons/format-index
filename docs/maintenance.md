@@ -1,9 +1,15 @@
 # FI-1 maintenance and replay
 
-The [consumer correction](../research/consumer-review.md) supersedes the original adapter. The first data candidate has no predecessor. Dataset, profile projection and
-operation rules each start at 1.0.0. The interpretation schema, rules and
-reader have independent identities. The release report pins the input
+The first data candidate has no predecessor. Dataset, profile projection
+and operation rules each started at 1.0.0. The interpretation schema, rules
+and reader have independent identities. The release report pins the input
 commit. A later protected commit carries the generated files.
+
+The [consumer review](../research/consumer-review.md) covers adapter and
+rules 1.1.0. The [1.1.3 adapter](mappings.md#csv-replay) uses rules 1.1.0
+and requires separate review. Before claiming qualification, complete a
+brief for each operation, run both pinned checks on the same candidate
+and obtain independent approval for the exact artifacts.
 
 ## Record ownership
 
