@@ -7,9 +7,9 @@ release. See the [scope](research/scope.md), [acceptance register](research/acce
 and [license scope](NOTICE).
 
 The [consumer review](research/consumer-review.md) covers rules and adapter 1.1.0,
-with dataset and schema 1.0.0. [Adapter 1.1.4](docs/mappings.md#representation-checks)
-shows which target fields have evidence gaps and which available lists
-match the requested distinction. It keeps the 1.1.1 request snapshots,
+with dataset and schema 1.0.0. [Adapter 1.1.5](docs/mappings.md#nfc-replay)
+records the Unicode database version for NFC comparisons. It keeps the
+[1.1.4 representation checks](docs/mappings.md#representation-checks), 1.1.1 request snapshots,
 1.1.2 literal enum handling and 1.1.3 [CSV replay](docs/mappings.md#csv-replay).
 These adapter changes require separate review.
 
@@ -63,7 +63,7 @@ Withdrawing the owning claim makes the identity unavailable to the adapter. The 
 also verifies four directed links with both endpoints cited.
 A build without a selection must retain
 the [builder's](tools/project.py) records and evidence digest as its source.
-These checks leave the adapter at 1.1.4 and apply only in the client.
+These checks apply only in the client.
 Use the original checkout to replay an older client's behavior.
 
 On failure, set the file aside and [reproduce the projection](docs/maintenance.md#reproduction)

@@ -34,6 +34,10 @@ For decoded CSV text, also compare the returned `csv_field_size_limit`.
 The request digest alone cannot identify the parser settings. Follow the
 [CSV replay procedure](../docs/mappings.md#csv-replay) in an isolated worker.
 
+For a map using `nfc`, check the saved `unicode_version` before replay.
+See [NFC replay](../docs/mappings.md#nfc-replay) for the version check
+and the final comparison of the complete response.
+
 For a map with a required capability, inspect the
 [representation check](../docs/mappings.md#representation-checks). Follow
 each target field's `bindings` into the response's `evidence` by key.
@@ -123,7 +127,7 @@ Invalidate current use after expiry, withdrawal or a material change to
 source, selection, scope, reader, rule or policy. Regenerate from a newly
 reviewed selection and refresh the external trusted list before restoring
 any authorization. Preserve previous bytes for historical replay. The
-adapter 1.1.4 accepts format-index data 1.0.0 and rules 1.1.0 under operation
+adapter 1.1.5 accepts format-index data 1.0.0 and rules 1.1.0 under operation
 policy revision 2. Use the original checkout for historical adapter behavior.
 The client rejects explicit use of unresolved identities and
 limits hint matching to the remaining inventory. See

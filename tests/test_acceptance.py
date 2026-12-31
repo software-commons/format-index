@@ -1,5 +1,6 @@
 """Acceptance review regressions on both consumer interfaces."""
 import csv
+import unicodedata
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
@@ -199,6 +200,47 @@ class Acceptance(unittest.TestCase):
                 if isinstance(value, str) and "\n" in value:
                     self.assertIn("column-count", reasons)
 
+    def test_nfc_replay_requires_the_saved_database(self):
+        request = dict(operation="map", source=IDS["json"], target=IDS["json"],
+                       required=[dict(field="name", comparison="nfc")],
+                       rows=[dict(input={"name": "e\u0301"}, output={"name": "\u00e9"})])
+        saved = self.both(request, "preserved")
+        self.assertEqual("1.1.5", saved["adapter"])
+        self.assertEqual(unicodedata.unidata_version, saved["unicode_version"])
+        self.assertEqual(saved["unicode_version"], evaluate(request, ROWS)["unicode_version"])
+        self.assertEqual(digest(encode(request)), saved["input_sha256"])
+        mapping.require_unicode_version(saved["unicode_version"])
+        replay = execute(PACKAGE, saved["request"], sha256=saved["identity"]["sha256"])
+        self.assertEqual(encode(saved), encode(replay))
+        for version in (None, "", False, 0, "other", " " + saved["unicode_version"]):
+            with self.assertRaisesRegex(ValueError, "Unicode database version mismatch"):
+                mapping.require_unicode_version(version)
+
+    def test_nfc_database_is_specific_to_the_declared_comparison(self):
+        req = dict(operation="map", source=IDS["json"], target=IDS["json"],
+                   required=[dict(field="x", comparison="exact")],
+                   rows=[dict(input={"x": 1, "y": None}, output={"x": 1, "y": None})])
+        self.assertNotIn("unicode_version", self.both(req, "preserved"))
+        req["required"].append(dict(field="y", comparison="nfc"))
+        self.assertEqual(unicodedata.unidata_version, self.both(req, "unknown")["unicode_version"])
+        req["rows"][0]["output"]["x"] = 2
+        self.assertEqual(unicodedata.unidata_version, self.both(req, "lossy")["unicode_version"])
+
+    def test_nfc_order_and_collision_in_the_active_database(self):
+        # A mark with class zero is a starter. A higher positive class
+        # changes position relative to a following, lower positive class.
+        a, b = "#\u0897\u0323#", "#\u0323\u0897#"
+        req = dict(operation="map", source=IDS["json"], target=IDS["json"],
+                   required=[dict(field="x", comparison="nfc")],
+                   rows=[dict(input={"x": x}, output={"x": b}) for x in (a, b)])
+        same = unicodedata.combining("\u0897") > unicodedata.combining("\u0323") > 0
+        answer = self.both(req, "preserved" if same else "lossy")
+        collisions = [c["witnesses"] for c in answer["checks"] if c["reason"] == "collision"]
+        self.assertEqual([] if same else [[0, 1]], collisions)
+        for mode in ("utf8", "exact"):
+            req["required"][0]["comparison"] = mode
+            self.assertNotIn("unicode_version", self.both(req, "lossy"))
+
     def test_csv_replay_records_the_limit_separately_from_the_request(self):
         request = dict(operation="validate", profile=IDS["csv-present"], value="x;abcde",
                        rule=dict(kind="csv", columns=2, delimiter=";", encoding="utf-8"))
@@ -275,10 +317,10 @@ class Acceptance(unittest.TestCase):
 
     def test_old_installation_and_stale_response(self):
         request = dict(operation="identify", hints=dict(family="json", edition="RFC7159"))
-        for version in (None, "1.0.0", "1.1.0", "1.1.1", "1.1.2", "1.1.3"):
+        for version in (None, "1.0.0", "1.1.0", "1.1.1", "1.1.2", "1.1.3", "1.1.4"):
             with patch("format_index.mapping.VERSION", version), self.assertRaisesRegex(ValueError, "installed adapter"):
                 execute(PACKAGE, request)
-        for version in ("1.0.0", "1.1.1", "1.1.2", "1.1.3"):
+        for version in ("1.0.0", "1.1.1", "1.1.2", "1.1.3", "1.1.4"):
             stale = {"adapter": version, "verdict": "conflict"}
             with patch("format_index.mapping.evaluate", return_value=stale):
                 with self.assertRaisesRegex(ValueError, "adapter response"):

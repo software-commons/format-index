@@ -1,6 +1,6 @@
 # Explicit transfer contracts
 
-Adapter 1.1.4 supplements the Commons Engine projection. The core interpreter compares typed facts and tests capabilities. It cannot group arbitrary input rows by output, apply Unicode or decimal equivalence, parse delimited text or test nested caller constraints. Install the adapter separately by copying the `format_index` directory onto the consumer's Python 3.11+ import path. No third-party dependencies are required. Invoke `from format_index.mapping import evaluate`, then `evaluate(request, records)` with the already validated projected record list. Every record must have its exact id, facts, field bindings and evidence keys. Do not pass unverified raw evidence, stale projections or mixed editions.
+Adapter 1.1.5 supplements the Commons Engine projection. The core interpreter compares typed facts and tests capabilities. It cannot group arbitrary input rows by output, apply Unicode or decimal equivalence, parse delimited text or test nested caller constraints. Install the adapter separately by copying the `format_index` directory onto the consumer's Python 3.11+ import path. No third-party dependencies are required. Invoke `from format_index.mapping import evaluate`, then `evaluate(request, records)` with the already validated projected record list. Every record must have its exact id, facts, field bindings and evidence keys. Do not pass unverified raw evidence, stale projections or mixed editions.
 
 All requests are JSON objects with unique keys, Unicode scalar strings, portable integers and no floating-point numbers. The caller must reject duplicate keys before decoding. Invalid request shapes, unsupported rules and absent IDs raise ValueError. All results contain the request, scope, verdict, checks, adapter edition and qualified=false. A check can have an empty evidence list for a caller stipulation, a local calculation or a gap in available observations. Profile identity references are separate. Neither a successful sample nor a caller declaration establishes production conformance. No business meaning, real product support or release trust is inferred.
 
@@ -53,6 +53,41 @@ Each requirement names one source field and one destination field (optional targ
 | fixed-width | Include integer width 1–15. The original must have exactly that many ASCII digits. Reconstruct from a nonnegative integer by left-padding zeros. The inverse must equal the original. |
 
 Optional capability names a required target distinction. The check consults explicitly bound expresses and excludes terms. Unknown or conflicting capability metadata prevents a positive verdict. Absent capability requests leave representation unassessed. A demonstrated collision on the declared field, omission or explicit exclusion defeats preservation even if another check remains unknown. For fixed-width, an out-of-domain value cannot establish a positive verdict. A collision between two raw inputs defeats the caller's broader table even if one is outside the fixed-width subset.
+
+### NFC replay
+
+When any required comparison is `nfc`, adapter 1.1.5 records Python's
+`unicodedata.unidata_version` in the response as `unicode_version`.
+The field applies to the complete request, including unknown and lossy
+answers. A text capability check does not choose a normalization version.
+For example, a character unassigned in an earlier Unicode database can
+become a combining mark in a later database. The same spellings may then
+compare differently. See [Unicode normalization stability, section 11.3](https://www.unicode.org/reports/tr15/tr15-58.html#Guaranteeing_Process_Stability)
+and compare [Python 3.13](https://docs.python.org/3.13/library/unicodedata.html)
+with [Python 3.14](https://docs.python.org/3.14/library/unicodedata.html).
+
+For a saved NFC map, verify the original response against its independently
+retained digest first. Use the matching client, adapter, reader and runtime.
+Check the version before evaluating any row, even if the expected answer
+looks obvious. Here `saved` is the verified response and `path` is the
+original package.
+
+```python
+from client import execute
+from commons_engine import encode
+from format_index.mapping import require_unicode_version
+
+require_unicode_version(saved.get("unicode_version"))
+actual = execute(path, saved["request"], sha256=saved["identity"]["sha256"])
+if encode(actual) != encode(saved):
+    raise ValueError("NFC replay differs")
+```
+
+A missing or mismatched version raises `ValueError`. The helper leaves
+Python's database unchanged. A matching version alone does not establish
+that two implementations behave identically. Keep earlier responses
+with their original software and separate runtime records. Never fill a
+missing version from the replay environment.
 
 ### Representation checks
 

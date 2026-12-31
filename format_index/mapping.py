@@ -8,7 +8,7 @@ import unicodedata
 from datetime import datetime, timezone
 from decimal import Decimal
 
-VERSION = "1.1.4"
+VERSION = "1.1.5"
 
 
 def _require(condition, message):
@@ -20,6 +20,12 @@ def require_csv_field_size_limit(expected):
     """Check a saved CSV limit without changing the interpreter's parser settings."""
     _require(type(expected) is str and expected == str(csv.field_size_limit()),
              "CSV field size limit mismatch")
+
+
+def require_unicode_version(expected):
+    """Check the saved NFC database version before replaying a mapping."""
+    _require(type(expected) is str and expected == unicodedata.unidata_version,
+             "Unicode database version mismatch")
 
 
 def _keys(obj, required, optional=()):
@@ -195,13 +201,15 @@ def _mapping(request, records):
         output = json.dumps(row["output"], sort_keys=True)
         _require(seen.setdefault(key, output) == output, "nonfunctional mapping table")
 
-    checks = []
+    checks, replay = [], {}
     for requirement in requirements:
         _keys(requirement, ["field", "comparison"], ["target_field", "width", "capability"])
         field, mode = _text(requirement["field"]), requirement["comparison"]
         dest = _text(requirement.get("target_field", field))
         _require(mode in ("fixed-width", "exact", "nfc", "decimal", "instant", "utf8"),
                  "unsupported comparison")
+        if mode == "nfc":
+            replay.setdefault("unicode_version", unicodedata.unidata_version)
         width = requirement.get("width")
         if mode == "fixed-width":
             _require(type(width) is int and 1 <= width <= 15, "width must be 1..15")
@@ -262,10 +270,12 @@ def _mapping(request, records):
             except (ValueError, OverflowError):
                 verdict, reason = "unknown", "outside-domain"
             checks.append(_check(field, before, after, verdict, "mapping", reason, [], **details))
+    if replay:
+        require_unicode_version(replay["unicode_version"])
     return dict(_result(request, "all entries in supplied finite table only", checks,
                         ["lossy", "unknown", "preserved"]),
                 identity_evidence={r["id"]: list(r["evidence"]) for r in (source, target)},
-                product_behavior="unassessed")
+                product_behavior="unassessed", **replay)
 
 
 def _rule(rule, nested=False):
