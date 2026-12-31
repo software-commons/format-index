@@ -35,6 +35,31 @@ capability leaves the verdict unknown. A change from `1.00` to `1.0` preserves
 decimal equality and loses exact spelling. Check [mapping rules](docs/mappings.md)
 for domain restrictions, the explicit inverse and handling of missing data.
 
+## Check a package before using its answers
+
+Give `python -m client` the expected `--sha256` from an independently
+retained copy. Recomputing the digest after an edit only identifies the
+edited document. The client also checks each profile before answering.
+For example, a profile listing `text` under both `expresses` and `excludes`
+fails with `contradictory expressibility`, even for an unrelated lookup.
+Two different profiles can disagree. Missing lists still represent gaps.
+
+The FI-1 source revision or any of its nine IDs triggers checks of the
+complete identity inventory, including each label and its sorted aliases.
+Swapping the JSON and XML aliases would redirect a lookup for `JSON`.
+The client rejects that change, checks scope and claim references and
+verifies four directed links with both endpoints cited. A build without
+a selection must retain
+the [builder's](tools/project.py) records and evidence digest as its source.
+These checks leave the adapter at 1.1.4 and apply only in the client.
+Use the original checkout to replay an older client's behavior.
+
+On failure, set the file aside and [reproduce the projection](docs/maintenance.md#reproduction)
+from the reviewed inputs. A consistent edit to other observations can
+still pass these local checks. Keep the independently recorded digest,
+verify the selection and check for withdrawals. A successful read gives
+no approval or assurance of current authority.
+
 ## Why did a search skip a profile?
 
 From a complete FI-1 checkout with the [pinned reader](client/README.md)
