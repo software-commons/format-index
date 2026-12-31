@@ -37,6 +37,36 @@ and decision references on the old IDs, and change candidate dispositions.
 Retire and withdraw via terminal events. Keep their paths. Historical
 lookup uses the original snapshot. Never redirect a split to one child.
 
+## Frozen domain inputs
+
+FI-1 distinguishes a variant within an edition from succession across
+sampled editions. Changing a relation in the registry and rebuilding
+both the product and its expected cases could previously carry the
+change through both checks without changing the selected SCES claims.
+Treat any such build as unverified. Recheck it against the frozen
+inputs and the independently retained product digest.
+
+The [catalog builder](../tools/catalog.py) now checks the 22 files in
+the domain inventory before compilation. Projection of an active
+selection rechecks the catalog and its outputs before using the export.
+The [independent examples](../tests/test_frozen_domain.py) require the
+four expected directions and the claim keys of both endpoints in
+both projections. No additional documentary authority follows.
+
+To verify the inventory independently, use the Git blobs at source
+commit `5cdd22920b37c0ae1fab1a29a0dc106876559582`. List all files in
+`registry/entities`, `registry/candidates` and `schemas/domain`, plus
+`research/scope.md`. For each repository-relative path with forward
+slashes compute the lowercase SHA-256 of the raw bytes. Encode the
+path-to-digest object as compact UTF-8 JSON with sorted keys and
+one final LF. Compare its SHA-256 with `DOMAIN_SHA256`. This separate
+check leaves the original evidence report and prior releases intact.
+
+A new selection needs independent review of its source commit, entire
+inventory, dispositions, relationship expectations and resulting product.
+Keep the previous checks and inputs available for replay. A digest of
+the edited checkout alone cannot establish the new baseline.
+
 ## Reproduction
 
 Use separate checkouts of software-commons/.github at the policy and
