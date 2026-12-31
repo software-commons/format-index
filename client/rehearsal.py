@@ -1,5 +1,4 @@
 """Exercise the FI-1 consumer path using only the shipped package and client."""
-import argparse
 import sys
 
 from commons_engine import encode
@@ -62,8 +61,7 @@ def rehearse(package, sha256=None):
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--package", default="knowledge/knowledge.json")
-    parser.add_argument("--sha256")
-    args = parser.parse_args()
+    from .__main__ import CommandParser, parse_options
+
+    args = parse_options(CommandParser(description=__doc__, allow_abbrev=False))
     sys.stdout.buffer.write(encode(rehearse(args.package, args.sha256)))
