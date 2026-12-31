@@ -103,6 +103,43 @@ class ClientIntegrity(unittest.TestCase):
         row["evidence"] = ["profile-xml"]
         self.reject("identity")
 
+    def test_csv_header_swaps_fail_even_with_a_recomputed_digest(self):
+        request = dict(operation="identify", hints=dict(media_type="text/csv", header="present"))
+        self.assertEqual(execute(PACKAGE, request, sha256=PIN)["candidates"], [IDS["csv-present"]])
+        for selected in (True, False):
+            for part in ("value", "evidence"):
+                self.doc = parse(PACKAGE.read_bytes())
+                headers = [row["facts"]["header"] for row in self.doc["records"]
+                           if row["facts"]["family"]["value"] == "csv"]
+                a, b = headers
+                a[part], b[part] = b[part], a[part]
+                if not selected:
+                    content = {key: self.doc[key] for key in ("records", "evidence")}
+                    self.doc["source"] = digest(encode(content))
+                changed = self.write()
+                with self.assertRaisesRegex(DataError, "unexpected knowledge digest"):
+                    execute(self.path, request, sha256=PIN)
+                for pin in (None, changed):
+                    with self.subTest(selected=selected, part=part, pin=pin):
+                        with self.assertRaisesRegex(DataError, r"identity field .*\.header"):
+                            execute(self.path, request, sha256=pin)
+
+    def test_hint_values_and_single_owner_include_unavailable_fields(self):
+        for name, row in self.rows.items():
+            claim = "profile-" + name
+            owner = parse(Path(f"sces/records/claim/{claim}--1.json").read_bytes())
+            facts = parse(owner["value"].encode())["facts"]
+            other = "profile-xml" if name == "json" else "profile-json"
+            for field in ("extension", "media_type", "header"):
+                original = row["facts"][field]
+                self.assertEqual(original, dict(value=facts.get(field), evidence=[claim]))
+                for change in (dict(value=None if original["value"] is not None else "present"),
+                               dict(evidence=[other]), dict(evidence=[claim, other])):
+                    with self.subTest(profile=name, field=field, change=change):
+                        row["facts"][field] = dict(original, **change)
+                        self.reject("identity field")
+                row["facts"][field] = original
+
     def test_links_bind_both_endpoints_and_exact_direction(self):
         for name in ("csv-present", "ods", "odt", "avro-new"):
             row = self.rows[name]

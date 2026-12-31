@@ -62,7 +62,28 @@ class Acceptance(unittest.TestCase):
             with self.assertRaises(ValueError):
                 execute(PACKAGE, dict(operation="identify", hints={"header": invalid}))
 
-    def test_header_loss_and_identity_withdrawal(self):
+    def test_separately_cited_header_can_be_unavailable(self):
+        # Use synthetic profiles where the header has an independent citation.
+        # FI-1 binds the header and identity to the same claim.
+        rows = []
+        for key in ("present", "absent"):
+            facts = dict(family="csv", edition="fixture", profile=key, extension=".csv",
+                         media_type="text/csv", header=key, expresses=[], excludes=[])
+            rows.append(dict(id=key, label=key, aliases=[], facts=facts, links=[], evidence=[key],
+                             bindings={k: [key] for k in (*facts, "label", "aliases")}))
+        ledger = {key: dict(locator="fixture/" + key, status="supported", revision="1")
+                  for key in ("present", "absent", "gap")}
+        ledger["gap"]["status"] = "withdrawn"
+        request = dict(operation="identify", hints=dict(media_type="text/csv", header="present"))
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "knowledge.json"
+            for row in rows:
+                row["bindings"]["header"] = ["gap"]
+                path.write_bytes(encode(build(rows, ledger)))
+                self.assertEqual("unknown", execute(path, request)["verdict"])
+                row["bindings"]["header"] = row["evidence"]
+
+    def test_header_binding_and_identity_withdrawal(self):
         request = dict(operation="identify", hints=dict(media_type="text/csv", header="present"))
         with TemporaryDirectory() as directory:
             path = Path(directory) / "knowledge.json"
@@ -72,7 +93,9 @@ class Acceptance(unittest.TestCase):
                 doc["evidence"]["gap"] = dict(locator="fixture", status="withdrawn", revision="1")
                 row["facts"]["header"]["evidence"] = ["gap"]
                 path.write_bytes(encode(doc))
-                self.assertEqual("unknown", execute(path, request)["verdict"])
+                with self.assertRaisesRegex(ValueError, "identity field"):
+                    execute(path, request)
+                row["facts"]["header"]["evidence"] = row["evidence"]
                 doc["evidence"][row["evidence"][0]]["status"] = "withdrawn"
                 path.write_bytes(encode(doc))
                 result = execute(path, request)
