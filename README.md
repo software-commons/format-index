@@ -55,9 +55,13 @@ Two different profiles can disagree. Missing lists still represent gaps.
 The FI-1 source revision or any of its nine IDs triggers checks of the
 complete identity inventory, including each label and its sorted aliases.
 Swapping the JSON and XML aliases would redirect a lookup for `JSON`.
-The client rejects that change, checks scope and claim references and
-verifies four directed links with both endpoints cited. A build without
-a selection must retain
+Swapping the CSV header values could make `text/csv` with `header=present`
+select the header-absent profile. Before dispatch the client checks each profile's
+family, edition, profile name, extension, media type and header against
+the frozen values and their single owning claim. This includes nulls.
+Withdrawing the owning claim makes the identity unavailable to the adapter. The client
+also verifies four directed links with both endpoints cited.
+A build without a selection must retain
 the [builder's](tools/project.py) records and evidence digest as its source.
 These checks leave the adapter at 1.1.4 and apply only in the client.
 Use the original checkout to replay an older client's behavior.

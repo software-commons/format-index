@@ -32,6 +32,19 @@ FI1_NAMES = {
     "csv-present": ("CSV (header present)", ("CSV", "RFC 4180")),
     "avro-new": ("Apache Avro 1.12.0 binary", ("Apache Avro", "Avro")),
 }
+# Extension, media type and header from each selected profile claim.
+# The projection represents an unassessed field with a cited null.
+FI1_HINTS = {
+    "odt-old": (".odt", "application/vnd.oasis.opendocument.text", None),
+    "csv-absent": (".csv", "text/csv", "absent"),
+    "json": (".json", "application/json", None),
+    "xml": (".xml", "application/xml", None),
+    "avro-old": (None, None, None),
+    "ods": (".ods", "application/vnd.oasis.opendocument.spreadsheet", None),
+    "odt": (".odt", "application/vnd.oasis.opendocument.text", None),
+    "csv-present": (".csv", "text/csv", "present"),
+    "avro-new": (None, None, None),
+}
 FI1_LINKS = {
     ("csv-present", "variant-of", "csv-absent"),
     ("ods", "variant-of", "odt"),
@@ -80,7 +93,9 @@ def _check_projection(doc):
         entry = doc["evidence"][claim]
         require(entry["locator"] == "sces:claim/" + claim and entry["revision"] == "1",
                 f"changed identity claim for {key}")
-        for field, value in (("profile", name), ("family", family), ("edition", edition)):
+        extension, media_type, header = FI1_HINTS[name]
+        for field, value in (("profile", name), ("family", family), ("edition", edition),
+                             ("extension", extension), ("media_type", media_type), ("header", header)):
             require(row["facts"].get(field) == {"value": value, "evidence": [claim]},
                     f"changed identity field {key}.{field}")
         for link in row["links"]:
