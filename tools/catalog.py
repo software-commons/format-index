@@ -48,10 +48,15 @@ DOMAIN_SHA256 = "c9773759325a0f7053ab8a2102a5150bed49fdcafa86b50b66c677456e99a12
 def domain_inventory(root):
     files = {}
 
-    def visit(path):
+    def inspect(path):
         info = path.lstat()
         require(not (getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT),
                 "linked domain input")
+        require(not stat.S_ISLNK(info.st_mode), "linked domain input")
+        return info
+
+    def visit(path):
+        info = inspect(path)
         if stat.S_ISDIR(info.st_mode):
             for child in path.iterdir():
                 visit(child)
@@ -60,8 +65,14 @@ def domain_inventory(root):
             files[path.relative_to(root).as_posix()] = sha256(path.read_bytes()).hexdigest()
 
     for name in ("registry/entities", "registry/candidates", "schemas/domain", "research/scope.md"):
-        path = root / name
-        require(path.parent.resolve() == root.resolve() / path.parent.name, "linked domain directory")
+        # Path equality may ignore case. Compare directory entries as strings
+        # before following even the fixed components of the frozen paths.
+        path = root
+        for part in name.split("/"):
+            require(any(child.name == part for child in path.iterdir()), "missing exact domain path")
+            path = path / part
+            if path != root / name:
+                require(stat.S_ISDIR(inspect(path).st_mode), "expected domain directory")
         visit(path)
     return files
 

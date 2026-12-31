@@ -52,6 +52,24 @@ class Snapshot(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "domain inventory"):
             catalog.check_domain(self.root, spec)
 
+    def test_case_only_renames(self):
+        spec = catalog.read(self.root / "sces/publication.json")
+        for name in ("registry", "schemas", "research", "registry/candidates",
+                     "registry/entities", "schemas/domain", "research/scope.md"):
+            with self.subTest(path=name):
+                original = self.root / name
+                renamed = original.with_name(original.name.upper())
+                temp = original.with_name("fixture")
+                original.rename(temp)
+                temp.rename(renamed)
+                try:
+                    with self.assertRaisesRegex(ValueError, "exact domain path"):
+                        catalog.check_domain(self.root, spec)
+                finally:
+                    renamed.rename(temp)
+                    temp.rename(original)
+                catalog.check_domain(self.root, spec)
+
     def test_directed_links(self):
         by_id = {catalog.read(p)["id"]: name for name, p in self.paths.items()}
         for path, target in [("export/records.json", "target"), ("knowledge/knowledge.json", "id")]:
