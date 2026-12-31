@@ -7,6 +7,16 @@ from pathlib import Path
 import sys
 
 
+class CommandParser(argparse.ArgumentParser):
+    """Report usage errors without printing response paths or arguments."""
+
+    def error(self, message):
+        super().error("invalid command arguments")
+
+    def duplicate_package(self):
+        super().error("supply --package at most once")
+
+
 def replay(response, expected, package):
     from client import execute
     from commons_engine import encode, parse
@@ -50,13 +60,16 @@ def replay(response, expected, package):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = CommandParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("response", type=Path, help="canonical saved client response")
     parser.add_argument("sha256", help="independently retained SHA-256 of that response")
-    parser.add_argument("--package", type=Path, default=Path("knowledge/knowledge.json"))
+    parser.add_argument("--package", type=Path, action="append")
     options = parser.parse_args()
+    if options.package and len(options.package) > 1:
+        parser.duplicate_package()
+    package = options.package[0] if options.package else Path("knowledge/knowledge.json")
     try:
-        sys.stdout.buffer.write(replay(options.response, options.sha256, options.package))
+        sys.stdout.buffer.write(replay(options.response, options.sha256, package))
     except (ValueError, OSError, ImportError, LookupError, TypeError, OverflowError, RecursionError):
         # Parser errors can contain the original row. Do not echo it.
         print("Could not reproduce the saved CSV response.", file=sys.stderr)

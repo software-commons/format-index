@@ -37,6 +37,14 @@ for domain restrictions, the explicit inverse and handling of missing data.
 
 ## Check a package before using its answers
 
+Use the full option names `--package` and `--sha256` at most once each
+with `python -m client` and `python -m client.rehearsal`. The
+[CSV replay command](docs/mappings.md#csv-replay) takes the saved response
+digest as a positional argument and accepts one optional `--package`.
+Repeated options, even with identical values, cause a usage error before
+the command reads the request, saved response or package. Usage errors
+omit argument values so an inline request or local path stays private.
+
 Give `python -m client` the expected `--sha256` from an independently
 retained copy. Recomputing the digest after an edit only identifies the
 edited document. The client also checks each profile before answering.

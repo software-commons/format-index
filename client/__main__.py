@@ -6,12 +6,34 @@ from commons_engine import encode, parse
 from . import execute
 
 
-def main():
-    parser = argparse.ArgumentParser(description="Read one offline Format Index request.")
-    parser.add_argument("request", nargs="?", help="JSON object or - for standard input")
-    parser.add_argument("--package", default="knowledge/knowledge.json")
-    parser.add_argument("--sha256", help="expected canonical document digest")
+class CommandParser(argparse.ArgumentParser):
+    """Keep inline requests, pins and paths out of usage diagnostics."""
+
+    def error(self, message):
+        super().error("invalid command arguments")
+
+    def duplicate(self, option):
+        super().error(f"supply {option} at most once")
+
+
+def parse_options(parser, *, digest_help=None):
+    """Select one package and one optional document digest before reading input."""
+    parser.add_argument("--package", action="append")
+    parser.add_argument("--sha256", action="append", help=digest_help)
     options = parser.parse_args()
+    if options.package and len(options.package) > 1:
+        parser.duplicate("--package")
+    if options.sha256 and len(options.sha256) > 1:
+        parser.duplicate("--sha256")
+    options.package = options.package[0] if options.package else "knowledge/knowledge.json"
+    options.sha256 = options.sha256[0] if options.sha256 else None
+    return options
+
+
+def main():
+    parser = CommandParser(description="Read one offline Format Index request.", allow_abbrev=False)
+    parser.add_argument("request", nargs="?", help="JSON object or - for standard input")
+    options = parse_options(parser, digest_help="expected canonical document digest")
     try:
         if options.request is None:
             request = {"operation": "describe"}
