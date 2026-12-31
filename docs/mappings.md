@@ -102,6 +102,57 @@ For CLI replay, compare the setting in the response as well. Earlier adapters
 need a separate record of the limit and their original checkout. A missing
 record gives no basis to assume a default.
 
+#### Replay one response from a checkout
+
+Run this example in a fresh process from the trusted repository root
+with the [pinned reader](../client/README.md) installed. It captures the
+limit-4 case above in a new file. Retain the printed digest separately.
+
+```python
+import csv
+from client import execute
+from commons_engine import digest, encode
+
+request = {
+    "operation": "validate", "profile": "f33c90ca1de8549cbafa7c6551863abf3",
+    "rule": {"kind": "csv", "columns": 2, "delimiter": ";", "encoding": "utf-8"},
+    "value": "x;abcde",
+}
+previous = csv.field_size_limit(4)
+try:
+    saved = execute("knowledge/knowledge.json", request)
+finally:
+    csv.field_size_limit(previous)
+raw = encode(saved)
+with open("saved.json", "xb") as stream:
+    stream.write(raw)
+print(digest(raw))
+```
+
+Run the [replay command](../tools/replay_csv.py) in a separate Python
+process. Replace RESPONSE_SHA256 with
+that retained digest. Use `--package PATH` for a different local path to
+the same document. The default is `knowledge/knowledge.json`.
+
+```sh
+python -I -B tools/replay_csv.py saved.json RESPONSE_SHA256
+```
+
+The worker checks the exact response bytes, then sets the recorded field
+limit inside that process. It verifies the input digest and document pin
+and compares the entire regenerated response, including evidence and checks.
+It restores the interpreter setting on exit. Exit code zero means the
+response matched. The limit-4 example above still reports `unsupported`.
+Replaying malformed CSV can reproduce a verdict of `invalid`. A mismatch
+exits with code one and omits the row from the error.
+
+Use canonical UTF-8 output from `encode`, including its final LF. The
+worker accepts up to 16 MiB of response bytes and 1 MiB of canonical
+request bytes. An unrepresentable field limit fails replay. Keep the same
+Python, Unicode database, client, adapter and reader for historical work.
+Use trusted local files and code. A digest computed from a replacement file
+cannot authenticate the original, and a match grants no approval.
+
 ## Synthetic controls and replay
 
 Run `python -B -m unittest discover -s tests -p test_mapping.py` at the repository root. The first 55 cases in `fixtures/mapping.json` were written before adapter execution by its implementer. These are synthetic inputs and expectations, not independent evidence or reviewer approval. The fixture's old and new records must stay outside the governed inventory. Repeat with the exact original dataset, rules, interpreter, Python and Unicode database versions for historical comparisons. Refresh the validated projection after withdrawals before making current decisions. Adapter results carry no trust authorization.
