@@ -166,6 +166,14 @@ jobs:
 
 
 def generate(root, check=False):
+    if (root / "sces/publication.json").exists():
+        # A matching selection header cannot establish that the export still
+        # describes the selected registry. Verify it before using its rows.
+        if __package__:
+            from .catalog import generate as verify_catalog
+        else:
+            from catalog import generate as verify_catalog
+        verify_catalog(root, check=True, report=False)
     data = parse((root / "export/records.json").read_bytes())
     selection = root / "sces/publication.json"
     publication = parse(selection.read_bytes()) if selection.exists() else None

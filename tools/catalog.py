@@ -6,6 +6,7 @@ from graphlib import TopologicalSorter
 from hashlib import sha256
 import json
 from pathlib import Path
+import stat
 
 from jsonschema import Draft202012Validator
 
@@ -37,6 +38,41 @@ def schema(root, name):
     return Draft202012Validator(contract).validate
 
 
+# FI-1 includes all candidates, profiles and domain schemas plus its scope.
+# This separate pin protects editorial inputs outside the SCES report. It
+# works in shallow CI checkouts and offline source archives without Git.
+FROZEN_SOURCE = "5cdd22920b37c0ae1fab1a29a0dc106876559582"
+DOMAIN_SHA256 = "c9773759325a0f7053ab8a2102a5150bed49fdcafa86b50b66c677456e99a125"
+
+
+def domain_inventory(root):
+    files = {}
+
+    def visit(path):
+        info = path.lstat()
+        require(not (getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT),
+                "linked domain input")
+        if stat.S_ISDIR(info.st_mode):
+            for child in path.iterdir():
+                visit(child)
+        else:
+            require(stat.S_ISREG(info.st_mode), "expected regular domain input")
+            files[path.relative_to(root).as_posix()] = sha256(path.read_bytes()).hexdigest()
+
+    for name in ("registry/entities", "registry/candidates", "schemas/domain", "research/scope.md"):
+        path = root / name
+        require(path.parent.resolve() == root.resolve() / path.parent.name, "linked domain directory")
+        visit(path)
+    return files
+
+
+def check_domain(root, selection):
+    require(selection["release"] == "fi-1-0-0" and selection["source_commit"] == FROZEN_SOURCE,
+            "unreviewed domain snapshot")
+    require(sha256(encode(domain_inventory(root))).hexdigest() == DOMAIN_SHA256,
+            "changed FI-1 domain inventory")
+
+
 def registry(root):
     entities = {}
     candidates = {}
@@ -55,13 +91,17 @@ def registry(root):
         if candidate["disposition"] != "duplicate":
             require(entities[candidate["entity"]]["subject"] == candidate["subject"], "candidate mismatch")
     graph = {}
+    successors = defaultdict(set)
     for key, item in entities.items():
         parents = {edge["target"] for edge in item["links"]}
         for event in item["history"]:
             require(set(event["targets"]) <= entities.keys(), "missing history target")
+            if event["event"] in {"replaced", "merged", "split"}:
+                successors[key].update(event["targets"])
         require(parents <= entities.keys(), "missing relation target")
         graph[key] = parents
     tuple(TopologicalSorter(graph).static_order())
+    tuple(TopologicalSorter(successors).static_order())
     return entities, candidates
 
 
@@ -171,10 +211,11 @@ def active(root, now):
     return selection, claims, ledger
 
 
-def generate(root, check):
-    entities, candidates = registry(root)
+def generate(root, check, *, report=True):
     now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     selection, claims, ledger = active(root, now)
+    check_domain(root, selection)
+    entities, candidates = registry(root)
     product = compile_records(entities, claims, schema(root, "profile"))
     product.update(evidence=ledger, selection=selection, schema="1.0.0")
     admitted = {row["id"] for row in product["records"]}
@@ -196,7 +237,8 @@ def generate(root, check):
         else:
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(data)
-        print(sha256(data).hexdigest(), name)
+        if report:
+            print(sha256(data).hexdigest(), name)
 
 
 if __name__ == "__main__":
