@@ -2,15 +2,92 @@
 from copy import deepcopy
 
 from commons_engine import Engine, VERSION, digest, encode, read_package
-from commons_engine.algorithms import require
+from commons_engine.algorithms import dependency_order, require
 
 ADAPTER = ("map", "validate", "identify")
 RESERVED = {"unknown", "inapplicable", "n/a", "unresolved", "unsupported"}
+
+# Frozen FI-1 registry and scope. The offline host has no catalog checkout.
+FI1_SOURCE = "5cdd22920b37c0ae1fab1a29a0dc106876559582"
+FI1_PROFILES = {
+    "f03d5dde143b8440ea149101faf5b5dc0": ("odt-old", "odf", "1.2"),
+    "f1fe0d582104344b483936f1b15045fb3": ("csv-absent", "csv", "RFC4180"),
+    "f33c90ca1de8549cbafa7c6551863abf3": ("json", "json", "RFC8259"),
+    "f34a92ec50b6646308fd8e1391e2c0231": ("xml", "xml", "1.0-fifth"),
+    "f4d03b3ceab7a41fcb639ef50901920a2": ("avro-old", "avro", "1.11.3"),
+    "f61f7b1a71b344fc0af8a8f460dc27153": ("ods", "odf", "1.3"),
+    "f64e1cbe2bf09460cb572eab3992dd3e5": ("odt", "odf", "1.3"),
+    "f806984f95efb47209e5a499fe5b2986b": ("csv-present", "csv", "RFC4180"),
+    "fe13643219fe54dd6bfe34c6a851f0df7": ("avro-new", "avro", "1.12.0"),
+}
+# Exact labels and sorted aliases are lookup keys in the frozen edition.
+FI1_NAMES = {
+    "odt-old": ("OpenDocument text 1.2 package", ("ODF", "ODT")),
+    "csv-absent": ("CSV (header absent)", ("CSV", "RFC 4180")),
+    "json": ("JSON interchange (RFC 8259)", ("JSON", "RFC 8259")),
+    "xml": ("XML 1.0 (Fifth Edition)", ("XML", "XML 1.0")),
+    "avro-old": ("Apache Avro 1.11.3 binary", ("Apache Avro", "Avro")),
+    "ods": ("OpenDocument spreadsheet 1.3 package", ("ODF", "ODS")),
+    "odt": ("OpenDocument text 1.3 package", ("ODF", "ODT")),
+    "csv-present": ("CSV (header present)", ("CSV", "RFC 4180")),
+    "avro-new": ("Apache Avro 1.12.0 binary", ("Apache Avro", "Avro")),
+}
+FI1_LINKS = {
+    ("csv-present", "variant-of", "csv-absent"),
+    ("ods", "variant-of", "odt"),
+    ("avro-new", "successor-of", "avro-old"),
+    ("odt", "successor-of", "odt-old"),
+}
 
 
 def metadata(value):
     require(isinstance(value, str) and value.strip() and value.strip().casefold() not in RESERVED,
             "expected nonblank, available metadata")
+
+
+def _check_projection(doc):
+    """Check raw observations before any evidence masking or operation dispatch."""
+    fields = doc["schema"]["fields"]
+    require(all(fields.get(name) == "strings" for name in ("expresses", "excludes")),
+            "expected capability lists")
+    rows = {row["id"]: row for row in doc["records"]}
+    for key, row in rows.items():
+        yes, no = (row["facts"][name]["value"] or [] for name in ("expresses", "excludes"))
+        for terms in (yes, no):
+            require(len(set(terms)) == len(terms), f"duplicate distinction in {key}")
+            for term in terms:
+                metadata(term)
+        require(set(yes).isdisjoint(no), f"contradictory expressibility in {key}")
+        for link in row["links"]:
+            require("external" not in link and link["relation"] in ("variant-of", "successor-of"),
+                    f"unsupported link from {key}")
+    dependency_order({key: [link["id"] for link in row["links"]] for key, row in rows.items()})
+
+    if doc["source"] != FI1_SOURCE and FI1_PROFILES.keys().isdisjoint(rows):
+        return
+    require(rows.keys() == FI1_PROFILES.keys(), "changed FI-1 inventory")
+    if doc["source"] != FI1_SOURCE:
+        # tools.project.build without a selection uses this exact content digest.
+        content = {"records": doc["records"], "evidence": doc["evidence"]}
+        require(doc["source"] == digest(encode(content)), "unexpected FI-1 source")
+    links = set()
+    for key, (name, family, edition) in FI1_PROFILES.items():
+        row = rows[key]
+        require((row["label"], tuple(row["aliases"])) == FI1_NAMES[name],
+                f"changed identity names for {key}")
+        claim = "profile-" + name
+        require(row["evidence"] == [claim], f"changed identity evidence for {key}")
+        entry = doc["evidence"][claim]
+        require(entry["locator"] == "sces:claim/" + claim and entry["revision"] == "1",
+                f"changed identity claim for {key}")
+        for field, value in (("profile", name), ("family", family), ("edition", edition)):
+            require(row["facts"].get(field) == {"value": value, "evidence": [claim]},
+                    f"changed identity field {key}.{field}")
+        for link in row["links"]:
+            peer = FI1_PROFILES[link["id"]][0]
+            require(set(link["evidence"]) == {claim, "profile-" + peer}, f"changed link evidence for {key}")
+            links.add((name, link["relation"], peer))
+    require(links == FI1_LINKS, "changed FI-1 links")
 
 
 def observations(engine, doc, inactive):
@@ -41,6 +118,7 @@ def execute(path, request, *, sha256=None):
     engine = Engine(doc, sha256=sha256)
     require(doc["schema"]["id"] == "format-index/profile" and doc["schema"]["edition"] == "1.0.0",
             "unsupported Format Index schema")
+    _check_projection(doc)
     require(isinstance(request, dict), "expected a JSON object")
     args = request.copy()
     name = args.pop("operation", None)
