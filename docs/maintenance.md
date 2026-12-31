@@ -6,10 +6,18 @@ and reader have independent identities. The release report pins the input
 commit. A later protected commit carries the generated files.
 
 The [consumer review](../research/consumer-review.md) covers adapter and
-rules 1.1.0. The [1.1.3 adapter](mappings.md#csv-replay) uses rules 1.1.0
+rules 1.1.0. The [1.1.4 adapter](mappings.md#representation-checks) uses rules 1.1.0
 and requires separate review. Before claiming qualification, complete a
 brief for each operation, run both pinned checks on the same candidate
 and obtain independent approval for the exact artifacts.
+
+With adapter 1.1.3, a map could omit the references for an unavailable
+capability field. The client could also hide a matching observation when
+the exclusion list was unavailable. Replay those responses with the
+original checkout. Use the matching 1.1.4 client and adapter for a new
+explanation and retain both responses separately. The dataset, schema,
+rules, policy revision 2 and Engine 1.1.1 stay fixed. The search example
+pins the entire client guide, including the adapter version.
 
 ## Record ownership
 

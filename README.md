@@ -7,10 +7,11 @@ release. See the [scope](research/scope.md), [acceptance register](research/acce
 and [license scope](NOTICE).
 
 The [consumer review](research/consumer-review.md) covers rules and adapter 1.1.0,
-with dataset and schema 1.0.0. The [1.1.3 adapter](docs/mappings.md#csv-replay)
-records the CSV field size limit for replay. It retains the 1.1.1 request
-snapshots and 1.1.2 literal enum handling. These adapter changes require
-separate review.
+with dataset and schema 1.0.0. [Adapter 1.1.4](docs/mappings.md#representation-checks)
+shows which target fields have evidence gaps and which available lists
+match the requested distinction. It keeps the 1.1.1 request snapshots,
+1.1.2 literal enum handling and 1.1.3 [CSV replay](docs/mappings.md#csv-replay).
+These adapter changes require separate review.
 
 ## Try the offline client
 

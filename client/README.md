@@ -34,6 +34,12 @@ For decoded CSV text, also compare the returned `csv_field_size_limit`.
 The request digest alone cannot identify the parser settings. Follow the
 [CSV replay procedure](../docs/mappings.md#csv-replay) in an isolated worker.
 
+For a map with a required capability, inspect the
+[representation check](../docs/mappings.md#representation-checks). Follow
+each target field's `bindings` into the response's `evidence` by key.
+Only fields in `available` can contribute a match to `supplied`.
+A match in `expresses` leaves the check unknown if `excludes` is unavailable.
+
 The rehearsal uses the client's public calls on a single pinned package.
 It checks a Protocol request for a text payload, CSV ambiguity, resolution
 and conflicting hints. An Integration caller tests a finite text mapping,
@@ -117,8 +123,9 @@ Invalidate current use after expiry, withdrawal or a material change to
 source, selection, scope, reader, rule or policy. Regenerate from a newly
 reviewed selection and refresh the external trusted list before restoring
 any authorization. Preserve previous bytes for historical replay. The
-adapter 1.1.3 accepts format-index data 1.0.0 and rules 1.1.0 under operation
-policy revision 2. Use the original checkout for historical adapter behavior. It rejects explicit use of unresolved identities and
+adapter 1.1.4 accepts format-index data 1.0.0 and rules 1.1.0 under operation
+policy revision 2. Use the original checkout for historical adapter behavior.
+The client rejects explicit use of unresolved identities and
 limits hint matching to the remaining inventory. See
 `unavailable_identities` for omitted IDs and evidence keys. Isolated
 field gaps do not disable the entire identity. The

@@ -9,6 +9,7 @@ from commons_engine import digest, encode, parse
 from client import execute
 from format_index import mapping
 from format_index.mapping import evaluate
+from tools.project import build
 
 PACKAGE = Path("knowledge/knowledge.json")
 ROWS = parse(Path("export/records.json").read_bytes())["records"]
@@ -82,6 +83,75 @@ class Acceptance(unittest.TestCase):
                     execute(path, dict(operation="identify", hints={"id": IDS[token]}))
         with self.assertRaisesRegex(ValueError, "unknown profile id"):
             execute(PACKAGE, dict(operation="identify", hints={"id": "not-allocated"}))
+
+    def capability(self, missing, status, term, output="00123"):
+        # Give each field its own citations. An unrelated withdrawal stays
+        # in the ledger, so listing every unresolved key would be wrong.
+        rows = []
+        for key in ("a", "b"):
+            facts = dict(family="fixture", edition="one", profile=key, extension=".tab", media_type=None,
+                         expresses=["text"], excludes=["bytes"], comment="example")
+            rows.append(dict(id=key, label=key, aliases=[], facts=facts, links=[],
+                             bindings={k: [key] for k in (*facts, "label", "aliases")},
+                             evidence=[key]))
+        target = rows[1]
+        target["bindings"].update(expresses=["yes"], excludes=["no"], comment=["unrelated"])
+        ledger = {key: dict(status="supported", locator="fixture/" + key, revision="1")
+                  for key in ("a", "b", "yes", "no", "gap", "unrelated")}
+        ledger["unrelated"]["status"] = "withdrawn"
+        ledger["gap"]["status"] = status
+        target["bindings"][missing].append("gap")
+        if status == "supported":
+            target["facts"][missing] = None
+        request = dict(operation="map", source="a", target="b",
+                       required=[dict(field="id", comparison="exact", capability=term)],
+                       rows=[dict(input={"id": "00123"}, output={"id": output})])
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "knowledge.json"
+            path.write_bytes(encode(build(rows, ledger)))
+            result = execute(path, request)
+            express = execute(path, dict(operation="express", id="b", distinction=term))
+        # A direct caller masks unavailable facts while retaining bindings.
+        target["facts"][missing] = None
+        target["facts"]["comment"] = None
+        direct = evaluate(request, rows)
+        self.assertEqual(direct["checks"], result["checks"])
+        check = result["checks"][0]
+        self.assertEqual("representation", check["role"])
+        self.assertEqual({k: sorted(target["bindings"][k]) for k in ("expresses", "excludes")},
+                         check["bindings"])
+        self.assertEqual(status, result["evidence"]["gap"]["status"])
+        self.assertEqual(direct["verdict"], result["verdict"])
+        self.assertFalse(result["qualified"])
+        return check, result["verdict"], express
+
+    def test_capability_gap_keeps_matching_observations_and_references(self):
+        for status in ("withdrawn", "conflicting", "refuted", "unknown",
+                       "insufficient", "inapplicable", "supported"):
+            for missing, available, evidence, matches in (
+                    ("excludes", "expresses", "yes", ["expresses"]),
+                    ("expresses", "excludes", "no", [])):
+                with self.subTest(status=status, missing=missing):
+                    check, verdict, express = self.capability(missing, status, "text")
+                    self.assertEqual(["unknown", "unknown"], [verdict, check["verdict"]])
+                    self.assertEqual("unresolved-capability", check["reason"])
+                    self.assertEqual([available], check["available"])
+                    self.assertEqual(matches, check["supplied"])
+                    self.assertEqual([evidence], check["evidence"])
+                    self.assertIsNone(express["value"])
+                    self.assertIn(dict(id="b", field=missing), express["unknown"])
+                    self.assertIn("gap", express["trace"][0]["evidence"])
+
+    def test_capability_gap_cannot_hide_loss(self):
+        check, result, express = self.capability("expresses", "conflicting", "bytes")
+        self.assertEqual("excluded", express["value"])
+        self.assertEqual("excluded-capability", check["reason"])
+        self.assertEqual(["no"], check["evidence"])
+        self.assertEqual(["excludes"], check["supplied"])
+        self.assertEqual("lossy", result)
+        check, result, _ = self.capability("excludes", "withdrawn", "text", "123")
+        self.assertEqual("unknown", check["verdict"])
+        self.assertEqual("lossy", result)
 
     def test_independent_constraints(self):
         for encoding, status, reason in [(None, "unknown", "missing-encoding"),
@@ -182,10 +252,10 @@ class Acceptance(unittest.TestCase):
 
     def test_old_installation_and_stale_response(self):
         request = dict(operation="identify", hints=dict(family="json", edition="RFC7159"))
-        for version in (None, "1.0.0", "1.1.0", "1.1.1", "1.1.2"):
+        for version in (None, "1.0.0", "1.1.0", "1.1.1", "1.1.2", "1.1.3"):
             with patch("format_index.mapping.VERSION", version), self.assertRaisesRegex(ValueError, "installed adapter"):
                 execute(PACKAGE, request)
-        for version in ("1.0.0", "1.1.1", "1.1.2"):
+        for version in ("1.0.0", "1.1.1", "1.1.2", "1.1.3"):
             stale = {"adapter": version, "verdict": "conflict"}
             with patch("format_index.mapping.evaluate", return_value=stale):
                 with self.assertRaisesRegex(ValueError, "adapter response"):
