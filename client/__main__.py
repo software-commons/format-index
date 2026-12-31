@@ -20,6 +20,12 @@ def main():
             if len(raw) > 1048576:
                 raise ValueError("request exceeds 1 MiB")
             request = parse(raw)
+            # The replay worker measures the canonical request, including
+            # its final newline. Apply both limits before parsing any CSV.
+            if (isinstance(request, dict) and request.get("operation") == "validate"
+                    and isinstance(request.get("rule"), dict) and request["rule"].get("kind") == "csv"
+                    and isinstance(request.get("value"), str) and len(encode(request)) > 1048576):
+                raise ValueError("canonical CSV request exceeds 1 MiB")
         result = execute(options.package, request, sha256=options.sha256)
         sys.stdout.buffer.write(encode(result))
     except (ValueError, OSError, ImportError, KeyError, TypeError, RecursionError) as error:

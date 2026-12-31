@@ -148,7 +148,13 @@ exits with code one and omits the row from the error.
 
 Use canonical UTF-8 output from `encode`, including its final LF. The
 worker accepts up to 16 MiB of response bytes and 1 MiB of canonical
-request bytes. An unrepresentable field limit fails replay. Keep the same
+request bytes. For decoded CSV validation, the command line enforces
+1 MiB on both the raw input and the canonical request, including the
+final LF in the latter. A compact input exactly at the raw limit can
+exceed the canonical limit. Callers of the Python API must check both
+worker limits themselves before relying on replay.
+
+An unrepresentable field limit fails replay. Keep the same
 Python, Unicode database, client, adapter and reader for historical work.
 Use trusted local files and code. A digest computed from a replacement file
 cannot authenticate the original, and a match grants no approval.

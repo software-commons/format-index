@@ -22,10 +22,40 @@ class Snapshot(unittest.TestCase):
         scratch = tempfile.TemporaryDirectory()
         self.addCleanup(scratch.cleanup)
         self.root = Path(scratch.name)
-        for name in ("registry", "schemas/domain", "research", "sces", "export"):
+        for name in ("registry", "schemas", "research", "sces", "export"):
             shutil.copytree(name, self.root / name)
         self.paths = {catalog.read(p)["subject"]: p
                       for p in (self.root / "registry/entities").rglob("*.json")}
+
+    def test_stale_snapshot_does_not_modify_either_output(self):
+        paths = [self.root / name for name in ("export/records.json", "registry/coverage/current.json",
+                                                "registry/coverage/snapshots/fi-1-0-0.json")]
+        original = [path.read_bytes() for path in paths]
+        for path, data in zip(paths, original):
+            path.write_bytes(data + b" ")
+        for check in (False, True):
+            with self.assertRaisesRegex(ValueError, "stale output"):
+                catalog.generate(self.root, check, report=False)
+            self.assertEqual([p.read_bytes() for p in paths], [b + b" " for b in original])
+        for path in paths:
+            path.unlink()
+        catalog.generate(self.root, False, report=False)
+        self.assertEqual([p.read_bytes() for p in paths], original)
+        catalog.generate(self.root, True, report=False)
+
+    def test_compiled_contracts_checked_before_writes(self):
+        from jsonschema import ValidationError
+
+        current = self.root / "registry/coverage/current.json"
+        current.write_bytes(b"stale")
+        for name in ("coverage", "records"):
+            contract = self.root / f"schemas/products/{name}.json"
+            original = contract.read_bytes()
+            contract.write_bytes(b'{"not": {}}')
+            with self.assertRaises(ValidationError):
+                catalog.generate(self.root, False, report=False)
+            self.assertEqual(current.read_bytes(), b"stale")
+            contract.write_bytes(original)
 
     def test_exact_inputs(self):
         spec = catalog.read(self.root / "sces/publication.json")

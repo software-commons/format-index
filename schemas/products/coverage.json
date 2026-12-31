@@ -1,0 +1,149 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Format Index FI-1 discovery and field coverage",
+  "description": "Internal FI-1 structural contract. Rebuild the catalog and run the pinned evidence and interpretation checks for cross-record consistency.",
+  "type": "object",
+  "required": [
+    "source",
+    "cutoff",
+    "method",
+    "exclusions",
+    "candidates",
+    "selected",
+    "withheld",
+    "observed",
+    "predecessors"
+  ],
+  "properties": {
+    "source": {
+      "const": "5cdd22920b37c0ae1fab1a29a0dc106876559582"
+    },
+    "cutoff": {
+      "const": "2026-12-29T22:42:38Z"
+    },
+    "method": {
+      "const": "research/scope.md"
+    },
+    "exclusions": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/text"
+      },
+      "uniqueItems": true,
+      "minItems": 1
+    },
+    "candidates": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/candidate"
+      },
+      "uniqueItems": true,
+      "minItems": 9,
+      "maxItems": 9
+    },
+    "selected": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/entity"
+      },
+      "uniqueItems": true,
+      "minItems": 9,
+      "maxItems": 9
+    },
+    "withheld": {
+      "const": []
+    },
+    "observed": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/entity"
+      },
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "enum": [
+            "profile",
+            "family",
+            "edition",
+            "extension",
+            "media_type",
+            "syntax",
+            "structure",
+            "constraint",
+            "packaging",
+            "preservation",
+            "header",
+            "expresses",
+            "excludes"
+          ]
+        },
+        "uniqueItems": true,
+        "minItems": 1
+      },
+      "minProperties": 9,
+      "maxProperties": 9
+    },
+    "predecessors": {
+      "const": []
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "text": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "entity": {
+      "type": "string",
+      "pattern": "^f[0-9a-f]{32}$",
+      "maxLength": 33
+    },
+    "profile": {
+      "enum": [
+        "avro-new",
+        "avro-old",
+        "csv-absent",
+        "csv-present",
+        "json",
+        "ods",
+        "odt",
+        "odt-old",
+        "xml"
+      ]
+    },
+    "candidate": {
+      "type": "object",
+      "required": [
+        "id",
+        "subject",
+        "disposition",
+        "entity",
+        "origin",
+        "reason"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^c[a-f0-9]{32}$",
+          "maxLength": 33
+        },
+        "subject": {
+          "$ref": "#/$defs/profile"
+        },
+        "disposition": {
+          "const": "admitted"
+        },
+        "entity": {
+          "$ref": "#/$defs/entity"
+        },
+        "origin": {
+          "$ref": "#/$defs/text"
+        },
+        "reason": {
+          "$ref": "#/$defs/text"
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}
