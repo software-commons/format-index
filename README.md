@@ -34,6 +34,38 @@ capability leaves the verdict unknown. A change from `1.00` to `1.0` preserves
 decimal equality and loses exact spelling. Check [mapping rules](docs/mappings.md)
 for domain restrictions, the explicit inverse and handling of missing data.
 
+## Why did a search skip a profile?
+
+From a complete FI-1 checkout with the [pinned reader](client/README.md)
+and [schema dependencies](.github/workflows/domain.yml), try the
+[offline inspection example](tools/explain_search.py).
+
+```sh
+python -m tools.explain_search "apache avro"
+python -m tools.explain_search "RFC 4180"
+python -m tools.explain_search --json "outside-fi-1"
+```
+
+The first query matches two labels and their second alias. The second
+finds both CSV profiles through aliases alone. Positions start at zero
+in the original claim, before projection sorts its aliases. Spaces count.
+An empty string lists all nine profiles.
+
+The JSON keeps the unqualified client response in `answer`. Its trace
+cites the operation policy and matching claims. The separate `decisions`
+list shows every ID, label and alias tested, plus the claim revision,
+scope, conditions and limits. The last query omits all nine. It establishes
+only that none of those names or IDs contain the literal after case folding.
+It says nothing about other editions or what a format can represent.
+
+The example checks the pinned report, evidence, domain inventory, document
+and [operation policy](client/README.md#operation-contract) before comparing
+the complete client response. It accepts LF or CRLF in the policy file.
+A changed input, local withdrawal, expired selection or disagreement stops
+the inspection. The optional `sces/advisories` must be a local directory.
+Keep the [release checks and independent review](docs/maintenance.md)
+in place. A local replay supplies no approval.
+
 ## Inspect and reproduce
 
 Open [records.json](export/records.json) without running code. Look up a record
