@@ -23,9 +23,10 @@ def observations(engine, doc, inactive):
         unavailable = {entry["field"] for entry in result["unknown"]}
         facts = result["value"]["facts"]
         available = {key: None if key in unavailable else item["value"] for key, item in facts.items()}
-        # Pass only capabilities the same declarative rule can affirm. In particular
-        # raw observations cannot override a missing or withdrawn exclusion list.
-        if available.get("expresses"):
+        # The rule tests exclusions first. If that field is unavailable,
+        # preserve observed matches for explanation. The adapter still
+        # requires an available exclusion list before affirming support.
+        if available.get("expresses") and available.get("excludes") is not None:
             available["expresses"] = [term for term in available["expresses"]
                                       if engine.run("express", id=record["id"], distinction=term)["value"]
                                       == "expressible"]
@@ -50,7 +51,7 @@ def execute(path, request, *, sha256=None):
     if name in ADAPTER:
         from format_index import mapping
 
-        require(getattr(mapping, "VERSION", None) == "1.1.3", "unsupported installed adapter version")
+        require(getattr(mapping, "VERSION", None) == "1.1.4", "unsupported installed adapter version")
         require(doc["dataset"] == "format-index" and doc["edition"] == "1.0.0",
                 "unsupported adapter dataset or edition")
         require(doc["rules"]["edition"] == "1.1.0", "unsupported adapter rule edition")

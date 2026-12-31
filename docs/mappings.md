@@ -1,8 +1,8 @@
 # Explicit transfer contracts
 
-Adapter 1.1.3 supplements the Commons Engine projection. The core interpreter compares typed facts and tests capabilities. It cannot group arbitrary input rows by output, apply Unicode or decimal equivalence, parse delimited text or test nested caller constraints. Install the adapter separately by copying the `format_index` directory onto the consumer's Python 3.11+ import path. No third-party dependencies are required. Invoke `from format_index.mapping import evaluate`, then `evaluate(request, records)` with the already validated projected record list. Every record must have its exact id, facts, field bindings and evidence keys. Do not pass unverified raw evidence, stale projections or mixed editions.
+Adapter 1.1.4 supplements the Commons Engine projection. The core interpreter compares typed facts and tests capabilities. It cannot group arbitrary input rows by output, apply Unicode or decimal equivalence, parse delimited text or test nested caller constraints. Install the adapter separately by copying the `format_index` directory onto the consumer's Python 3.11+ import path. No third-party dependencies are required. Invoke `from format_index.mapping import evaluate`, then `evaluate(request, records)` with the already validated projected record list. Every record must have its exact id, facts, field bindings and evidence keys. Do not pass unverified raw evidence, stale projections or mixed editions.
 
-All requests are JSON objects with unique keys, Unicode scalar strings, portable integers and no floating-point numbers. The caller must reject duplicate keys before decoding. Invalid request shapes, unsupported rules and absent IDs raise ValueError. All results contain the request, scope, verdict, checks, adapter edition and qualified=false. An empty check evidence list denotes a caller stipulation or local calculation. The profile identity references are separate from that stipulation. Neither a successful sample nor a caller declaration establishes production conformance. No business meaning, real product support or release trust is inferred.
+All requests are JSON objects with unique keys, Unicode scalar strings, portable integers and no floating-point numbers. The caller must reject duplicate keys before decoding. Invalid request shapes, unsupported rules and absent IDs raise ValueError. All results contain the request, scope, verdict, checks, adapter edition and qualified=false. A check can have an empty evidence list for a caller stipulation, a local calculation or a gap in available observations. Profile identity references are separate. Neither a successful sample nor a caller declaration establishes production conformance. No business meaning, real product support or release trust is inferred.
 
 The 1.1.1 patch keeps the 1.1.0 rules and uses a separate copy of the
 request for replay. Reusing an input table or editing a returned check
@@ -54,6 +54,25 @@ Each requirement names one source field and one destination field (optional targ
 
 Optional capability names a required target distinction. The check consults explicitly bound expresses and excludes terms. Unknown or conflicting capability metadata prevents a positive verdict. Absent capability requests leave representation unassessed. A demonstrated collision on the declared field, omission or explicit exclusion defeats preservation even if another check remains unknown. For fixed-width, an out-of-domain value cannot establish a positive verdict. A collision between two raw inputs defeats the caller's broader table even if one is outside the fixed-width subset.
 
+### Representation checks
+
+Since 1.1.4 each `representation` check keeps the target's evidence keys
+in `bindings`, grouped by `expresses` and `excludes`. Follow the keys into
+the client's top-level `evidence` for status, revision and locator. A field
+can be unavailable because its value is null or one of its references
+is unresolved. Its bindings explain the gap and confer no support.
+
+The check's `available` names the usable lists. Its `evidence` combines
+their keys. Its `supplied` names only the available lists that contain
+the requested term. For example, if `expresses` lists `text` and the
+reference for `excludes` was withdrawn, both `available` and `supplied`
+contain just `expresses` for a `text` request. The check stays `unknown`.
+An available exclusion remains decisive when `expresses` is missing.
+
+Direct callers must pass only active identities, set unavailable facts
+to null and keep the original field bindings. The adapter receives no
+status ledger. Keep that ledger with the validated records for replay.
+
 ## Validate one instance
 
 ```json
@@ -72,7 +91,7 @@ For csv, provide a decoded string, columns and a delimiter from comma, semicolon
 
 ### CSV replay
 
-When validation parses decoded CSV text, adapter 1.1.3 records
+Since 1.1.3, when validation parses decoded CSV text, the adapter records
 `csv_field_size_limit` on the result, including on parser failure. This is
 the decimal text of `csv.field_size_limit()` so even large limits round-trip
 exactly. It is absent when the parser did not run. The client still hashes

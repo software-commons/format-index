@@ -15,7 +15,7 @@ from . import catalog
 
 REPORT = "31e67f1f43244354a6ebcc2e826c865a10ac860f456abd34b5cc504f2636a0fb"
 DOCUMENT = "7a5d33880ce68094fbc9c4a8c050c51efc00d056048b3a799b8a0320ee989c10"
-POLICY = "84175fe9d4eca2bb129af99210d4e0bf8a19af424234b495dfbb59a07368488e"
+POLICY = "35a3a769c588a1debb7fef8b675b2173000881175e72a2658c800dbfa3e8c184"
 LIMIT = ("Only IDs, labels and aliases in the nine FI-1 profiles were searched. "
          "An omission says nothing about other editions or format capabilities.")
 

@@ -8,7 +8,7 @@ import unicodedata
 from datetime import datetime, timezone
 from decimal import Decimal
 
-VERSION = "1.1.3"
+VERSION = "1.1.4"
 
 
 def _require(condition, message):
@@ -209,8 +209,11 @@ def _mapping(request, records):
             _require("width" not in requirement, "width only applies to fixed-width")
         if "capability" in requirement:
             cap = _metadata(requirement["capability"])
-            available = [k for k in ("expresses", "excludes")
-                         if isinstance(target["facts"].get(k), list) and target["bindings"].get(k)]
+            # Keep the references that explain a gap separate from the
+            # evidence of available observations. Never match a masked value.
+            bindings = {k: sorted(target["bindings"].get(k) or [])
+                        for k in ("expresses", "excludes")}
+            available = [k for k in bindings if isinstance(target["facts"].get(k), list) and bindings[k]]
             matches = [k for k in available if cap in target["facts"][k]]
             verdict, reason = {
                 ("expresses",): ("preserved", "included-capability"),
@@ -220,8 +223,8 @@ def _mapping(request, records):
             if "excludes" not in available:
                 verdict, reason = "unknown", "unresolved-capability"
             checks.append(_check(field, cap, matches, verdict, "representation", reason,
-                                 [e for k in available for e in target["bindings"][k]],
-                                 available=available))
+                                 [e for k in available for e in bindings[k]],
+                                 available=available, bindings=bindings))
         groups = {}
         for index, row in enumerate(rows):
             left, right = row["input"], row["output"]
