@@ -6,10 +6,17 @@ and reader have independent identities. The release report pins the input
 commit. A later protected commit carries the generated files.
 
 The [consumer review](../research/consumer-review.md) covers adapter and
-rules 1.1.0. The [1.1.4 adapter](mappings.md#representation-checks) uses rules 1.1.0
+rules 1.1.0. The [1.1.5 adapter](mappings.md#nfc-replay) uses rules 1.1.0
 and requires separate review. Before claiming qualification, complete a
 brief for each operation, run both pinned checks on the same candidate
 and obtain independent approval for the exact artifacts.
+
+Adapter 1.1.5 adds [the database version](mappings.md#nfc-replay) to
+NFC mapping results. Keep the original response, original client and
+adapter, package digest and runtime for earlier results. A newer replay
+cannot establish which database produced an earlier result. The
+comparison policy, rules, reader and dataset stay fixed. Recheck the
+client guide digest used by the search example after a guide change.
 
 With adapter 1.1.3, a map could omit the references for an unavailable
 capability field. The client could also hide a matching observation when
