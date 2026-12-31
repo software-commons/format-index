@@ -180,7 +180,15 @@ def compile_records(entities, claims, validate):
                 search={k: sorted(ids) for k, ids in names.items()})
 
 
+def instant(value):
+    if isinstance(value, str):
+        value = datetime.fromisoformat(value)
+    require(isinstance(value, datetime) and value.utcoffset() is not None, "expected an aware instant")
+    return value
+
+
 def active(root, now):
+    now = instant(now)
     base = root / "sces"
     selection = read(base / "publication.json")
     release = selection["release"]
@@ -215,7 +223,7 @@ def active(root, now):
             source = read(base / "records/source" / f"{ref['id']}--{ref['revision']}.json")
             sources.append(source)
         due = min(r["revalidation"]["due"] for r in [claim, *sources])
-        require(due >= now and key not in ledger, "expired or duplicate selection")
+        require(instant(due) >= now and key not in ledger, "expired or duplicate selection")
         ledger[key] = dict(locator=f"sces:claim/{key}", revision=str(rev), status="supported",
                            due=due, claim=claim, dependencies=entry["dependencies"], sources=sources)
     require(sorted(claims) == sorted(map(reference, selection["claims"])), "claim selection mismatch")
@@ -223,7 +231,7 @@ def active(root, now):
 
 
 def generate(root, check, *, report=True):
-    now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    now = datetime.now(timezone.utc)
     selection, claims, ledger = active(root, now)
     check_domain(root, selection)
     entities, candidates = registry(root)
@@ -239,16 +247,38 @@ def generate(root, check, *, report=True):
                     withheld=sorted(set(entities) - admitted), predecessors=[],
                     observed={row["id"]: sorted(k for k, v in row["facts"].items() if v is not None)
                               for row in product["records"]})
-    for name, content in [("export/records.json", product), ("registry/coverage/current.json", coverage),
-                          (f"registry/coverage/snapshots/{selection['release']}.json", coverage)]:
-        path = root / name
-        data = encode(content)
-        if check or ("snapshots/" in name and path.exists()):
-            require(path.read_bytes() == data, "stale output " + name)
+    # These contracts describe compiled products. Domain inputs retain the
+    # original selection's inventory and digest.
+    for title, document in (("records", product), ("coverage", coverage)):
+        contract = read(root / f"schemas/products/{title}.json")
+        Draft202012Validator.check_schema(contract)
+        Draft202012Validator(contract).validate(document)
+
+    snapshot = f"registry/coverage/snapshots/{selection['release']}.json"
+    coverage_bytes = encode(coverage)
+    outputs = {"export/records.json": encode(product),
+               "registry/coverage/current.json": coverage_bytes, snapshot: coverage_bytes}
+
+    # Reject a stale snapshot before updating either mutable file. Exclusive
+    # creation also avoids replacing a snapshot created after this check.
+    frozen = root / snapshot
+    if check:
+        for name, data in outputs.items():
+            require((root / name).read_bytes() == data, "stale output " + name)
+    else:
+        if frozen.exists():
+            require(frozen.read_bytes() == coverage_bytes, "stale output " + snapshot)
         else:
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_bytes(data)
-        if report:
+            frozen.parent.mkdir(parents=True, exist_ok=True)
+            with frozen.open("xb") as stream:
+                stream.write(coverage_bytes)
+        for name, data in outputs.items():
+            if name != snapshot:
+                path = root / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(data)
+    if report:
+        for name, data in outputs.items():
             print(sha256(data).hexdigest(), name)
 
 

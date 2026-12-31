@@ -93,6 +93,36 @@ authority. There are no Specification Index joins. An isolated synthetic
 documentary reference in test_selection.py checks absent, changed and
 withdrawn peers followed by original-pin replay.
 
+## Check an internal FI-1 export
+
+The [records schema](../schemas/products/records.json) covers the nine
+compiled profiles, evidence, name search, reverse links and selection.
+The [coverage schema](../schemas/products/coverage.json) covers both
+the current assessment and its immutable snapshot. Both are standalone
+JSON Schema Draft 2020-12 documents specific to the internal FI-1 selection.
+The XML scope includes its separate media type registration. A null
+fact denotes an unavailable field. A missing field violates the contract.
+
+Run the following offline from a clean checkout with the pinned dependencies.
+
+~~~sh
+python -B tools/catalog.py --check
+python -B tools/project.py --check
+python -B -m unittest discover -s tests -p test_products.py -v
+~~~
+
+A schema checks shape. Always replay the builders to check identity,
+bindings, links, serialized claim values and exact output bytes. The
+catalog validates both products and checks an existing snapshot before
+writing mutable outputs. An interrupted write can still require rebuilding
+in a fresh checkout. Preserve the original snapshot on any mismatch.
+
+The due instant itself passes the SCES time check. Even a microsecond
+later the catalog rejects the expired evidence. Use an explicit timezone
+for replay. This check cannot establish present authority or rights.
+Preserve the frozen domain schemas. A new selection requires a new
+assessment of the compiled contracts.
+
 ## Correction and refresh
 
 Recheck by 2027-06-29 00:00 UTC or on an earlier trigger in any source or

@@ -1,0 +1,853 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Format Index 1.0.0 internal records",
+  "description": "Internal FI-1 structural contract. Rebuild the catalog and run the pinned evidence and interpretation checks for cross-record consistency.",
+  "type": "object",
+  "required": [
+    "schema",
+    "selection",
+    "records",
+    "search",
+    "incoming",
+    "evidence"
+  ],
+  "properties": {
+    "schema": {
+      "const": "1.0.0"
+    },
+    "selection": {
+      "$ref": "#/$defs/selection"
+    },
+    "records": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/record"
+      },
+      "uniqueItems": true,
+      "minItems": 9,
+      "maxItems": 9
+    },
+    "search": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/text"
+      },
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "$ref": "#/$defs/entity"
+        },
+        "uniqueItems": true,
+        "minItems": 1
+      },
+      "minProperties": 20,
+      "maxProperties": 20
+    },
+    "incoming": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/entity"
+      },
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "$ref": "#/$defs/incoming"
+        },
+        "uniqueItems": true,
+        "minItems": 1
+      },
+      "minProperties": 4,
+      "maxProperties": 4
+    },
+    "evidence": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/claimKey"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/evidence"
+      },
+      "minProperties": 9,
+      "maxProperties": 9
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "text": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "entity": {
+      "type": "string",
+      "pattern": "^f[0-9a-f]{32}$",
+      "maxLength": 33
+    },
+    "key": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*(?![\\s\\S])"
+    },
+    "claimKey": {
+      "type": "string",
+      "pattern": "^profile-[a-z0-9]+(-[a-z0-9]+)*(?![\\s\\S])"
+    },
+    "profile": {
+      "enum": [
+        "avro-new",
+        "avro-old",
+        "csv-absent",
+        "csv-present",
+        "json",
+        "ods",
+        "odt",
+        "odt-old",
+        "xml"
+      ]
+    },
+    "due": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$",
+      "maxLength": 20
+    },
+    "revalidation": {
+      "type": "object",
+      "required": [
+        "due",
+        "triggers"
+      ],
+      "properties": {
+        "due": {
+          "$ref": "#/$defs/due"
+        },
+        "triggers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          },
+          "uniqueItems": true,
+          "minItems": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "claimRef": {
+      "type": "object",
+      "required": [
+        "id",
+        "kind",
+        "revision"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/claimKey"
+        },
+        "kind": {
+          "const": "claim"
+        },
+        "revision": {
+          "const": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "selection": {
+      "type": "object",
+      "required": [
+        "dataset",
+        "dataset_version",
+        "release",
+        "schema_version",
+        "source_commit",
+        "evaluated_at",
+        "research_cutoff",
+        "scope",
+        "exclusions",
+        "limitations",
+        "claims"
+      ],
+      "properties": {
+        "dataset": {
+          "const": "format-index"
+        },
+        "dataset_version": {
+          "const": "1.0.0"
+        },
+        "release": {
+          "const": "fi-1-0-0"
+        },
+        "schema_version": {
+          "const": "1.0.0"
+        },
+        "source_commit": {
+          "const": "5cdd22920b37c0ae1fab1a29a0dc106876559582"
+        },
+        "evaluated_at": {
+          "const": "2026-12-29T22:42:38Z"
+        },
+        "research_cutoff": {
+          "const": "2026-12-29T22:42:38Z"
+        },
+        "scope": {
+          "$ref": "#/$defs/text"
+        },
+        "exclusions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          },
+          "uniqueItems": true,
+          "minItems": 1
+        },
+        "limitations": {
+          "const": [
+            "Internal qualification only. Exact conditions in each claim. No product validation."
+          ]
+        },
+        "claims": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/claimRef"
+          },
+          "uniqueItems": true,
+          "minItems": 9,
+          "maxItems": 9
+        }
+      },
+      "additionalProperties": false
+    },
+    "claim": {
+      "type": "object",
+      "required": [
+        "id",
+        "kind",
+        "revision",
+        "predicate",
+        "subject",
+        "scope",
+        "category",
+        "modality",
+        "polarity",
+        "corroboration_required",
+        "conditions",
+        "limitations",
+        "risks",
+        "statement",
+        "value",
+        "revalidation"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/claimKey"
+        },
+        "kind": {
+          "const": "claim"
+        },
+        "revision": {
+          "const": 1
+        },
+        "predicate": {
+          "const": "profile-definition"
+        },
+        "subject": {
+          "$ref": "#/$defs/profile"
+        },
+        "scope": {
+          "oneOf": [
+            {
+              "type": "object",
+              "required": [
+                "edition",
+                "profile"
+              ],
+              "properties": {
+                "edition": {
+                  "$ref": "#/$defs/text"
+                },
+                "profile": {
+                  "allOf": [
+                    {
+                      "$ref": "#/$defs/profile"
+                    },
+                    {
+                      "not": {
+                        "const": "xml"
+                      }
+                    }
+                  ]
+                }
+              },
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "required": [
+                "edition",
+                "profile",
+                "registration"
+              ],
+              "properties": {
+                "edition": {
+                  "$ref": "#/$defs/text"
+                },
+                "profile": {
+                  "const": "xml"
+                },
+                "registration": {
+                  "const": "RFC7303"
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        },
+        "category": {
+          "const": "descriptive"
+        },
+        "modality": {
+          "const": "descriptive"
+        },
+        "polarity": {
+          "const": "affirmative"
+        },
+        "corroboration_required": {
+          "const": false
+        },
+        "conditions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          },
+          "uniqueItems": true,
+          "minItems": 1
+        },
+        "limitations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          },
+          "uniqueItems": true,
+          "minItems": 1
+        },
+        "risks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          },
+          "uniqueItems": true,
+          "minItems": 1
+        },
+        "statement": {
+          "$ref": "#/$defs/text"
+        },
+        "value": {
+          "$ref": "#/$defs/text"
+        },
+        "revalidation": {
+          "$ref": "#/$defs/revalidation"
+        }
+      },
+      "additionalProperties": false
+    },
+    "source": {
+      "type": "object",
+      "required": [
+        "id",
+        "kind",
+        "revision",
+        "role",
+        "origin",
+        "release",
+        "access",
+        "title",
+        "locator",
+        "published",
+        "publisher",
+        "preservation_limit",
+        "reuse",
+        "captured_sha256",
+        "upstream",
+        "scope",
+        "revalidation"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/key"
+        },
+        "kind": {
+          "const": "source"
+        },
+        "revision": {
+          "const": 1
+        },
+        "role": {
+          "const": "governing"
+        },
+        "origin": {
+          "$ref": "#/$defs/text"
+        },
+        "release": {
+          "$ref": "#/$defs/text"
+        },
+        "access": {
+          "const": "public"
+        },
+        "title": {
+          "$ref": "#/$defs/text"
+        },
+        "locator": {
+          "$ref": "#/$defs/text"
+        },
+        "published": {
+          "$ref": "#/$defs/text"
+        },
+        "publisher": {
+          "$ref": "#/$defs/text"
+        },
+        "preservation_limit": {
+          "$ref": "#/$defs/text"
+        },
+        "reuse": {
+          "$ref": "#/$defs/text"
+        },
+        "captured_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$",
+          "maxLength": 64
+        },
+        "upstream": {
+          "const": []
+        },
+        "scope": {
+          "oneOf": [
+            {
+              "type": "object",
+              "required": [
+                "edition"
+              ],
+              "properties": {
+                "edition": {
+                  "$ref": "#/$defs/text"
+                }
+              },
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "required": [
+                "registration"
+              ],
+              "properties": {
+                "registration": {
+                  "$ref": "#/$defs/text"
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        },
+        "revalidation": {
+          "$ref": "#/$defs/revalidation"
+        }
+      },
+      "additionalProperties": false
+    },
+    "dependency": {
+      "type": "object",
+      "required": [
+        "id",
+        "kind",
+        "revision",
+        "relation",
+        "claim",
+        "basis",
+        "citation"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/key"
+        },
+        "kind": {
+          "const": "dependency"
+        },
+        "revision": {
+          "const": 1
+        },
+        "relation": {
+          "const": "support"
+        },
+        "claim": {
+          "$ref": "#/$defs/claimRef"
+        },
+        "basis": {
+          "type": "object",
+          "required": [
+            "id",
+            "kind",
+            "revision"
+          ],
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/key"
+            },
+            "kind": {
+              "const": "source"
+            },
+            "revision": {
+              "const": 1
+            }
+          },
+          "additionalProperties": false
+        },
+        "citation": {
+          "type": "object",
+          "required": [
+            "locator",
+            "modality"
+          ],
+          "properties": {
+            "locator": {
+              "$ref": "#/$defs/text"
+            },
+            "modality": {
+              "const": "descriptive"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "evidence": {
+      "type": "object",
+      "required": [
+        "revision",
+        "locator",
+        "status",
+        "due",
+        "claim",
+        "dependencies",
+        "sources"
+      ],
+      "properties": {
+        "revision": {
+          "const": "1"
+        },
+        "locator": {
+          "type": "string",
+          "pattern": "^sces:claim/profile-[a-z0-9-]+$"
+        },
+        "status": {
+          "const": "supported"
+        },
+        "due": {
+          "$ref": "#/$defs/due"
+        },
+        "claim": {
+          "$ref": "#/$defs/claim"
+        },
+        "dependencies": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/dependency"
+          },
+          "uniqueItems": true,
+          "minItems": 1
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/source"
+          },
+          "uniqueItems": true,
+          "minItems": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "facts": {
+      "type": "object",
+      "required": [
+        "profile",
+        "family",
+        "edition",
+        "extension",
+        "media_type",
+        "syntax",
+        "structure",
+        "constraint",
+        "packaging",
+        "preservation",
+        "header",
+        "expresses",
+        "excludes"
+      ],
+      "properties": {
+        "profile": {
+          "$ref": "#/$defs/profile"
+        },
+        "family": {
+          "$ref": "#/$defs/text"
+        },
+        "edition": {
+          "$ref": "#/$defs/text"
+        },
+        "extension": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/text"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "media_type": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/text"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "syntax": {
+          "$ref": "#/$defs/text"
+        },
+        "structure": {
+          "$ref": "#/$defs/text"
+        },
+        "constraint": {
+          "$ref": "#/$defs/text"
+        },
+        "packaging": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/text"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "preservation": {
+          "$ref": "#/$defs/text"
+        },
+        "header": {
+          "anyOf": [
+            {
+              "enum": [
+                "present",
+                "absent"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "expresses": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          },
+          "uniqueItems": true,
+          "minItems": 1
+        },
+        "excludes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          },
+          "uniqueItems": true,
+          "minItems": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "binding": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/claimKey"
+      },
+      "uniqueItems": true,
+      "minItems": 1,
+      "maxItems": 1
+    },
+    "bindings": {
+      "type": "object",
+      "required": [
+        "aliases",
+        "label",
+        "profile",
+        "family",
+        "edition",
+        "extension",
+        "media_type",
+        "syntax",
+        "structure",
+        "constraint",
+        "packaging",
+        "preservation",
+        "header",
+        "expresses",
+        "excludes"
+      ],
+      "properties": {
+        "aliases": {
+          "$ref": "#/$defs/binding"
+        },
+        "label": {
+          "$ref": "#/$defs/binding"
+        },
+        "profile": {
+          "$ref": "#/$defs/binding"
+        },
+        "family": {
+          "$ref": "#/$defs/binding"
+        },
+        "edition": {
+          "$ref": "#/$defs/binding"
+        },
+        "extension": {
+          "$ref": "#/$defs/binding"
+        },
+        "media_type": {
+          "$ref": "#/$defs/binding"
+        },
+        "syntax": {
+          "$ref": "#/$defs/binding"
+        },
+        "structure": {
+          "$ref": "#/$defs/binding"
+        },
+        "constraint": {
+          "$ref": "#/$defs/binding"
+        },
+        "packaging": {
+          "$ref": "#/$defs/binding"
+        },
+        "preservation": {
+          "$ref": "#/$defs/binding"
+        },
+        "header": {
+          "$ref": "#/$defs/binding"
+        },
+        "expresses": {
+          "$ref": "#/$defs/binding"
+        },
+        "excludes": {
+          "$ref": "#/$defs/binding"
+        }
+      },
+      "additionalProperties": false
+    },
+    "outgoing": {
+      "type": "object",
+      "required": [
+        "relation",
+        "target",
+        "evidence"
+      ],
+      "properties": {
+        "relation": {
+          "enum": [
+            "successor-of",
+            "variant-of"
+          ]
+        },
+        "target": {
+          "$ref": "#/$defs/entity"
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/claimKey"
+          },
+          "uniqueItems": true,
+          "minItems": 2,
+          "maxItems": 2
+        }
+      },
+      "additionalProperties": false
+    },
+    "incoming": {
+      "type": "object",
+      "required": [
+        "relation",
+        "source",
+        "evidence"
+      ],
+      "properties": {
+        "relation": {
+          "enum": [
+            "successor-of",
+            "variant-of"
+          ]
+        },
+        "source": {
+          "$ref": "#/$defs/entity"
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/claimKey"
+          },
+          "uniqueItems": true,
+          "minItems": 2,
+          "maxItems": 2
+        }
+      },
+      "additionalProperties": false
+    },
+    "record": {
+      "type": "object",
+      "required": [
+        "id",
+        "label",
+        "aliases",
+        "bindings",
+        "evidence",
+        "history",
+        "facts",
+        "links"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/entity"
+        },
+        "label": {
+          "$ref": "#/$defs/text"
+        },
+        "aliases": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          },
+          "uniqueItems": true,
+          "minItems": 0
+        },
+        "bindings": {
+          "$ref": "#/$defs/bindings"
+        },
+        "evidence": {
+          "$ref": "#/$defs/binding"
+        },
+        "history": {
+          "const": []
+        },
+        "facts": {
+          "$ref": "#/$defs/facts"
+        },
+        "links": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/outgoing"
+          },
+          "uniqueItems": true,
+          "minItems": 0
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

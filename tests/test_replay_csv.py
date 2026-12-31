@@ -53,6 +53,30 @@ class Replay(unittest.TestCase):
                               "csv_field_size_limit": parse(raw)["csv_field_size_limit"]},
                              parse(process.stdout))
 
+    def test_canonical_request_limit(self):
+        request = saved(5)["request"]
+        request["rule"]["columns"] = 1
+        request["value"] = ""
+        overhead = len(encode(request))
+        maximum = 1024 * 1024
+        for offset in (-1, 0, 1):
+            with self.subTest(offset=offset):
+                # Keep the individual fields below the interpreter limit.
+                blocks, tail = divmod(maximum + offset - overhead, 100002)
+                request["value"] = ("a" * 100000 + "\n") * blocks + "b" * tail
+                raw = encode(request).removesuffix(b"\n")
+                self.assertEqual(len(raw), maximum + offset - 1)
+                run = subprocess.run([sys.executable, "-B", "-m", "client", "-"], input=raw,
+                                     capture_output=True, timeout=30)
+                self.assertEqual(run.stderr, b"")
+                if offset <= 0:
+                    self.assertEqual(run.returncode, 0)
+                    self.run_worker(run.stdout, "valid")
+                else:
+                    self.assertEqual(run.returncode, 1)
+                    self.assertEqual(parse(run.stdout), {"status": "error",
+                                                         "error": "canonical CSV request exceeds 1 MiB"})
+
     def test_same_input_two_outcomes(self):
         limited = saved(4)
         valid = saved(5)
